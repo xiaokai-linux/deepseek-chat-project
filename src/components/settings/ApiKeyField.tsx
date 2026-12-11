@@ -21,19 +21,22 @@ type ApiKeyEditor = ReturnType<typeof useApiKeyEditor>
 export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
+  const usesGateway = useSettings((state) => state.serverUrl.length > 0)
   const { apiKey, editing, setEditing, form, showInput } = editor
 
   return (
     <div className={styles.cell}>
       <div className={styles.apiKey}>
-        <div className={styles.label}>{t('apiKeyStart')}</div>
+        <div className={styles.label}>
+          {t(usesGateway ? 'serverPasswordStart' : 'apiKeyStart')}
+        </div>
         {apiKey && !editing ? (
           <div className={styles.apiKeySaved}>
             <span className={styles.apiKeyMask}>{'*'.repeat(apiKey.length)}</span>
             <IconButton
               tone="primary"
               icon={<IconEditOutline16 />}
-              tooltip={t('apiKeyEdit')}
+              tooltip={t(usesGateway ? 'serverPasswordEdit' : 'apiKeyEdit')}
               onClick={() => setEditing(true)}
             />
           </div>
@@ -41,7 +44,7 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
           <div className={styles.apiKeyInput}>
             <input
               type="password"
-              placeholder={t('apiKeyPlaceholder')}
+              placeholder={t(usesGateway ? 'serverPasswordPlaceholder' : 'apiKeyPlaceholder')}
               autoComplete="off"
               spellCheck={false}
               // 移动端打开设置时不弹键盘，点编辑后才聚焦

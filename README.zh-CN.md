@@ -43,6 +43,33 @@ API Key 和设置保存在浏览器 localStorage，会话及附件原件保存�
 
 设置 → 数据管理 → 删除所有对话，会在确认后清空全部本地会话、附件原件和未发送的草稿，停止正在生成的回复并回到新对话。API Key 和其他设置保留，已上传到 API 服务的文件不受影响。
 
+## 私有 API 后端
+
+如不希望在手机或浏览器保存 DeepSeek API Key，可部署仓库中的轻量 Node.js 网关（Node.js 22+，无需额外依赖）：
+
+1. 将 `backend/.env.example` 复制为 `backend/.env`，设置 `DEEPSEEK_API_KEY` 和高强度随机 `APP_PASSWORD`。不要提交 `.env`。
+2. 在服务器运行 `pnpm backend:start`，并通过 HTTPS 将网关公开；`GET /health` 可用于健康检查。部署平台也可以直接设置同名环境变量。
+3. 在应用「设置 → 数据管理」填写网关根地址（例如 `https://chat-api.example.com`），保存后输入 `APP_PASSWORD`。网关密码只保存在当前应用内存中；DeepSeek API Key 只由后端读取。更换地址会清除已保存的 API Key。
+4. `APP_ORIGINS` 可配置逗号分隔的网页来源；Android WebView 的 `https://localhost` 已默认允许。网关仅转发应用使用的 API 路径，不保存聊天记录；会话仍保存在手机浏览器的 IndexedDB 中。
+
+运行 `pnpm backend:test` 可执行网关鉴权和转发测试。
+
+## Android APK
+
+推送代码后，GitHub Actions 会自动构建 Android Debug APK。打开仓库的 Actions → Build Android APK，下载 `deepseek-chat-android` 工件中的 `app-debug.apk`，安装到 Android 手机上即可。此 APK 用于个人安装和测试，不是 Play Store 发布版。
+
+本机开发需安装 Java 21、Android SDK 和 Node.js 22+：
+
+```sh
+pnpm install
+pnpm exec cap add android
+pnpm android:build
+```
+
+上面的本机构建命令适用于 Windows；macOS/Linux 在同步后运行 `cd android && ./gradlew assembleDebug`。
+
+APK 输出于 `android/app/build/outputs/apk/debug/app-debug.apk`。聊天记录保存在应用 WebView 的本地 IndexedDB；卸载应用会清除本机记录。
+
 ## 开发
 
 | 命令          | 用途                |

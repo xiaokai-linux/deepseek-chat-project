@@ -10,6 +10,7 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 /** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   apiKey: string | null
+  serverUrl: string
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
@@ -21,6 +22,7 @@ type Settings = {
 
 const KEYS = {
   apiKey: 'chat-demo:api-key',
+  serverUrl: 'chat-demo:server-url',
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
@@ -89,6 +91,7 @@ const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide'
 
 export const useSettings = create<Settings>(() => ({
   apiKey: read(KEYS.apiKey),
+  serverUrl: read(KEYS.serverUrl) ?? '',
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
@@ -120,9 +123,23 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => {
 }
 
 export const setApiKey = (apiKey: string | null) => {
-  write(KEYS.apiKey, apiKey)
+  write(KEYS.apiKey, useSettings.getState().serverUrl ? null : apiKey)
   useSettings.setState({ apiKey })
 }
+
+export const setServerUrl = (serverUrl: string) => {
+  const normalized = serverUrl.trim().replace(/\/+$/, '')
+  if (normalized !== useSettings.getState().serverUrl) {
+    write(KEYS.serverUrl, normalized || null)
+    write(KEYS.apiKey, null)
+    useSettings.setState({ serverUrl: normalized, apiKey: null })
+  }
+}
+
+export const getApiOrigin = (): string =>
+  useSettings.getState().serverUrl || __API_ORIGIN__
+
+export const usesApiGateway = (): boolean => useSettings.getState().serverUrl.length > 0
 
 export const setThinking = (thinking: boolean) => {
   write(KEYS.thinking, String(thinking))

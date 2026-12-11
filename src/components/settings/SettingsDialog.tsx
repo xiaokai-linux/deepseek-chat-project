@@ -23,6 +23,7 @@ import {
   isChineseBrowser,
   setLocale,
   setLocation,
+  setServerUrl,
   setThemePreference,
   setTtsVoice,
   useSettings,
@@ -109,6 +110,7 @@ const SettingsContent = ({
             </>
           ) : (
             <>
+              <ApiServerField />
               <ApiKeyField editor={apiKeyEditor} />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
@@ -135,6 +137,75 @@ const SettingsContent = ({
       {historyImport.file ? <ImportConfirm historyImport={historyImport} /> : null}
       {historyDelete.opened ? <DeleteAllConfirm historyDelete={historyDelete} /> : null}
     </>
+  )
+}
+
+const ApiServerField = () => {
+  const t = useTranslate()
+  const savedUrl = useSettings((state) => state.serverUrl)
+  const [value, setValue] = useState(savedUrl)
+  const [invalid, setInvalid] = useState(false)
+  const save = () => {
+    const normalized = value.trim().replace(/\/+$/, '')
+    if (normalized) {
+      try {
+        const url = new URL(normalized)
+        if (
+          url.protocol !== 'https:' &&
+          !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))
+        ) {
+          setInvalid(true)
+          return
+        }
+      } catch {
+        setInvalid(true)
+        return
+      }
+    }
+    setInvalid(false)
+    setValue(normalized)
+    setServerUrl(normalized)
+  }
+
+  return (
+    <div className={styles.cell}>
+      <div className={styles.apiKey}>
+        <div className={styles.label}>{t('apiServerUrl')}</div>
+        <div className={styles.apiKeyInput}>
+          <input
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            spellCheck={false}
+            placeholder={t('apiServerUrlPlaceholder')}
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value)
+              setInvalid(false)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                save()
+              }
+            }}
+          />
+          {value !== savedUrl ? (
+            <>
+              <span className={styles.divider} />
+              <button
+                type="button"
+                className={styles.confirm}
+                onClick={save}
+              >
+                {t('save')}
+              </button>
+            </>
+          ) : null}
+        </div>
+        {invalid ? <div className={styles.error}>{t('apiServerUrlInvalid')}</div> : null}
+        <div className={styles.description}>{t('apiServerUrlDescription')}</div>
+      </div>
+    </div>
   )
 }
 

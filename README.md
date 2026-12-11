@@ -43,6 +43,33 @@ History import and export in Settings use ZIP archives. After confirmation and s
 
 Settings → Data → Delete all chats clears all local conversations, original attachments, and unsent drafts after confirmation. It stops ongoing replies and returns to a new chat. Your API key and settings are preserved; files already uploaded to the API service are not deleted.
 
+## Private API gateway
+
+To keep the DeepSeek API key off the phone and browser, deploy the lightweight Node.js gateway in `backend/` (Node.js 22+, no additional dependencies):
+
+1. Copy `backend/.env.example` to `backend/.env` and set `DEEPSEEK_API_KEY` and a strong random `APP_PASSWORD`. Never commit `.env`.
+2. Run `pnpm backend:start` on a server and expose it over HTTPS. `GET /health` is available for health checks. Deployment platforms can set the same environment variables directly.
+3. In Settings → Data, enter the gateway root URL (for example, `https://chat-api.example.com`), save it, and enter `APP_PASSWORD`. The gateway password stays in app memory only; the DeepSeek API key is read only by the backend. Changing the URL clears any previously saved API key.
+4. Set `APP_ORIGINS` to a comma-separated list of web origins when needed. `https://localhost` for the Android WebView is allowed by default. The gateway only forwards the API routes used by the app and does not retain chat history; conversations remain in the phone browser's IndexedDB.
+
+Run `pnpm backend:test` to test gateway authentication and proxying.
+
+## Android APK
+
+Pushing code automatically builds an Android Debug APK with GitHub Actions. Open the repository's Actions → Build Android APK workflow and download `app-debug.apk` from the `deepseek-chat-android` artifact. This APK is for personal installation and testing, not Play Store release.
+
+For local development, install Java 21, the Android SDK, and Node.js 22+:
+
+```sh
+pnpm install
+pnpm exec cap add android
+pnpm android:build
+```
+
+The local build command above is for Windows. On macOS/Linux, sync the project and run `cd android && ./gradlew assembleDebug`.
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Chat history stays in the app WebView's local IndexedDB and is removed when the app is uninstalled.
+
 ## Development
 
 | Command       | Description                  |
@@ -52,6 +79,8 @@ Settings → Data → Delete all chats clears all local conversations, original 
 | `pnpm type`   | Run TypeScript type checks   |
 | `pnpm lint`   | Lint with oxlint             |
 | `pnpm format` | Format with oxfmt            |
+| `pnpm backend:start` | Start the API gateway |
+| `pnpm backend:test` | Test gateway authentication and proxying |
 
 [rspack.config.ts](rspack.config.ts) uses `https://api.deepseek.com` by default. Use `createConfig({ apiOrigin, devServer })` to customize the API origin and development server proxy.
 
