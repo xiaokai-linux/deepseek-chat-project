@@ -11,6 +11,9 @@ importers:
       '@capacitor/android':
         specifier: ^9.1.1
         version: 9.1.1(@capacitor/core@9.1.1)
+      '@capacitor/camera':
+        specifier: ^9.0.1
+        version: 9.0.1(@capacitor/core@9.1.1)
       '@capacitor/core':
         specifier: ^9.1.1
         version: 9.1.1
@@ -118,6 +121,11 @@ packages:
     resolution: {integrity: sha512-q98zm3KK97K9fpHewx4Tw4KW4G09/lS6cyYKepAHMfJ9vhgHDQ2nWJ2AjDxwH34zM4q110YuCvwNkO9Jw9J/OQ==}
     peerDependencies:
       '@capacitor/core': ^9.1.0
+
+  '@capacitor/camera@9.0.1':
+    resolution: {integrity: sha512-H6SyiceXgeIe8D9uFe6kdBasHsU76EHF9wtmuFGox7WKKS1OUdpL3w402y3shBAdJNwrmEcnQHcMS56i1lG6tA==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
 
   '@capacitor/cli@9.1.1':
     resolution: {integrity: sha512-htpcn5//sO5sW3OjlGOVFm3OcKob4esJoAKtK54wNV2II7W/q/EUDRiCxDpZEUfaIFk/IaAebAR+9voqsZTPgA==}
@@ -1736,6 +1744,10 @@ snapshots:
   '@braintree/sanitize-url@7.1.2': {}
 
   '@capacitor/android@9.1.1(@capacitor/core@9.1.1)':
+    dependencies:
+      '@capacitor/core': 9.1.1
+
+  '@capacitor/camera@9.0.1(@capacitor/core@9.1.1)':
     dependencies:
       '@capacitor/core': 9.1.1
 

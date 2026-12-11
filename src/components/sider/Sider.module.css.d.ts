@@ -3,11 +3,13 @@ declare const styles: {
   readonly "top": string;
   readonly "appName": string;
   readonly "newChat": string;
+  readonly "historySearch": string;
   readonly "newChatIcon": string;
   readonly "listWrap": string;
   readonly "list": string;
   readonly "section": string;
   readonly "sectionHeader": string;
+  readonly "emptySearch": string;
   readonly "bottom": string;
   readonly "settings": string;
   readonly "settingsIcon": string;
@@ -19,4 +21,3 @@ declare const styles: {
   readonly "mobile": string;
 };
 export = styles;
-

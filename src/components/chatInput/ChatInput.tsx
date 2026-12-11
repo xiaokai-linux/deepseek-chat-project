@@ -1,6 +1,9 @@
 import clsx from 'clsx'
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { Camera, CameraErrorCode } from '@capacitor/camera'
+import { Capacitor } from '@capacitor/core'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
+  IconCameraOutline16,
   IconGlobeLanguageOutline14,
   IconPaperclipOutline16,
   IconSendOutline16,
@@ -54,6 +57,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [capturing, setCapturing] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const togglesRef = useRef<HTMLDivElement>(null)
 
@@ -81,6 +85,44 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     const error = addDraftFiles(sessionId, files, useSettings.getState().apiKey ?? '')
     if (error) {
       showToast(error)
+    }
+  }
+  const takePhoto = async () => {
+    if (capturing || importingHistory || !ensureApiKey()) {
+      return
+    }
+    setCapturing(true)
+    try {
+      const permissions = await Camera.requestPermissions({ permissions: ['camera'] })
+      if (permissions.camera !== 'granted') {
+        showToast({ key: 'cameraPermissionDenied', type: 'error' })
+        return
+      }
+      const photo = await Camera.takePhoto({ quality: 90, correctOrientation: true })
+      if (!photo.webPath) {
+        throw new Error('Camera did not return a readable photo.')
+      }
+      const response = await fetch(photo.webPath)
+      if (!response.ok) {
+        throw new Error(`Unable to read the captured photo (${response.status}).`)
+      }
+      const blob = await response.blob()
+      acceptFiles([new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' })])
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined
+      if (code === CameraErrorCode.TakePhotoCancelled) {
+        return
+      }
+      if (code === CameraErrorCode.CameraPermissionDenied) {
+        showToast({ key: 'cameraPermissionDenied', type: 'error' })
+        return
+      }
+      // eslint-disable-next-line no-console
+      console.error('[camera] capture failed', error)
+      showToast({ key: 'cameraCaptureFailed', type: 'error' })
+    } finally {
+      setCapturing(false)
     }
   }
   const retryFile = useCallback(
@@ -241,6 +283,16 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               }
             }}
           />
+          {Capacitor.getPlatform() === 'android' ? (
+            <IconButton
+              size="m"
+              tone="primary"
+              icon={<IconCameraOutline16 />}
+              tooltip={t('takePhoto')}
+              disabled={importingHistory || capturing}
+              onClick={() => void takePhoto()}
+            />
+          ) : null}
           <IconButton
             size="m"
             tone="primary"

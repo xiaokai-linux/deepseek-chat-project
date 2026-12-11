@@ -32,6 +32,7 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 - Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches.
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
+- On Android, take a photo in the app and add it directly as a chat attachment; camera permission is requested the first time.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
 
@@ -40,6 +41,10 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 Your API key and settings are stored in the browser's localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content to the configured API service.
 
 History import and export in Settings use ZIP archives. After confirmation and successful validation, importing replaces all local conversations and attachments. Exports include conversations and locally available original images, but exclude API keys, settings, and original non-image attachments. See the [history import/export documentation (Chinese)](src/services/chat/history/README.md) for the archive format and preservation details.
+
+## Official app comparison
+
+The [official DeepSeek app announcement](https://www.deepseek.com/en/news/deepseek-app/) describes account sign-in, cross-device chat history, Deep-Think, web search, and file upload with text extraction. This independent API client follows some of the public mobile interaction patterns, but it does not provide official account sign-in or cloud history sync. Chats remain on this device unless you export them.
 
 Settings → Data → Delete all chats clears all local conversations, original attachments, and unsent drafts after confirmation. It stops ongoing replies and returns to a new chat. Your API key and settings are preserved; files already uploaded to the API service are not deleted.
 
@@ -72,15 +77,15 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Chat 
 
 ## Development
 
-| Command       | Description                  |
-| ------------- | ---------------------------- |
-| `pnpm dev`    | Start the development server |
-| `pnpm build`  | Build into `dist/`           |
-| `pnpm type`   | Run TypeScript type checks   |
-| `pnpm lint`   | Lint with oxlint             |
-| `pnpm format` | Format with oxfmt            |
-| `pnpm backend:start` | Start the API gateway |
-| `pnpm backend:test` | Test gateway authentication and proxying |
+| Command              | Description                              |
+| -------------------- | ---------------------------------------- |
+| `pnpm dev`           | Start the development server             |
+| `pnpm build`         | Build into `dist/`                       |
+| `pnpm type`          | Run TypeScript type checks               |
+| `pnpm lint`          | Lint with oxlint                         |
+| `pnpm format`        | Run oxfmt                                |
+| `pnpm backend:start` | Start the API gateway                    |
+| `pnpm backend:test`  | Test gateway authentication and proxying |
 
 [rspack.config.ts](rspack.config.ts) uses `https://api.deepseek.com` by default. Use `createConfig({ apiOrigin, devServer })` to customize the API origin and development server proxy.
 

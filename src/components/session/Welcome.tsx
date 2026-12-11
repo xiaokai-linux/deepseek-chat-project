@@ -12,7 +12,13 @@ export const Welcome = () => {
     <div className={styles.container}>
       {isMobile ? <MobileHeader /> : null}
       <div className={styles.welcome}>
-        <div className={styles.greeting}>{t('welcomeMessageChat250808')}</div>
+        <div className={styles.hero}>
+          <div className={styles.brandMark} aria-hidden="true">
+            AI
+          </div>
+          <div className={styles.greeting}>{t('welcomeMessageChat250808')}</div>
+          <div className={styles.subtitle}>{t('welcomeSubtitle')}</div>
+        </div>
         <ChatInput sessionId={null} />
         {isMobile ? <div className={styles.caveat}>{t('contentCaveat')}</div> : null}
       </div>
