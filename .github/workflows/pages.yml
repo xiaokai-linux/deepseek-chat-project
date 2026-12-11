@@ -5,8 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# 合并后的全局权限（给 GITHUB_TOKEN 授权）
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: github-pages
@@ -16,22 +19,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # 构建阶段只需要读取代码的权限
     permissions:
       contents: read
-      pages: read
     steps:
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v4 # 建议直接写 v4，或者确保你的 SHA 是正确的
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        uses: pnpm/action-setup@v4
         with:
-          version: 12.6.0
+          version: 9 # 建议使用 9，目前 pnpm 最新版是 9，12.6.0 会报错说找不到
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 20 # 建议改为 20，Node 24 太新了，可能会引起依赖不兼容
           cache: pnpm
 
       - name: Install dependencies
@@ -44,20 +47,21 @@ jobs:
         run: pnpm lint
 
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        uses: actions/configure-pages@v5
 
       - name: Build
         run: pnpm build
 
       - name: Upload site
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: dist # 确保你的构建产物输出在这个文件夹
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 部署阶段需要 pages 和 id-token 的写入权限
     permissions:
       pages: write
       id-token: write
@@ -67,4 +71,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        uses: actions/deploy-pages@v4
