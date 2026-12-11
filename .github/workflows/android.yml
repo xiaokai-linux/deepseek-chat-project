@@ -33,7 +33,7 @@ jobs:
           java-version: 21
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@1f87d5b2a1dcae049ddca50b5cacd5b396e0112e # v4
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
