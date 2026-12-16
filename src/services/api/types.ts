@@ -4,7 +4,15 @@
  * 声明 deepseek_web_search / deepseek_read_url 或设置 safety_check.level 为 high 时进入扩展模式。
  */
 
-export type ChatModel = 'deepseek-flash' | 'deepseek-v4-pro'
+/** 模型 ID 由服务端返回决定，客户端不做白名单校验。 */
+export type ChatModel = string
+/** 历史上已知的两个模型，仅作展示与兜底提示用。 */
+export type KnownChatModel = 'deepseek-flash' | 'deepseek-v4-pro'
+
+/** 未选择模型时的兜底模型；保证请求体里的 model 永不为空。 */
+export const DEFAULT_MODEL: KnownChatModel = 'deepseek-flash'
+/** 拉取失败时的展示兜底清单（仅用于提示，不参与请求）。 */
+export const FALLBACK_MODELS: readonly KnownChatModel[] = ['deepseek-flash', 'deepseek-v4-pro']
 
 // ---------- 响应：内容块 ----------
 

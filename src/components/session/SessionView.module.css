@@ -29,6 +29,22 @@
   margin-left: 113px;
 }
 
+/* 当前配置名 · 当前模型；空间不足时省略，不挤压标题 */
+.profile {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 240px;
+  margin-left: 12px;
+  padding: 8px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
+}
+
 .inputContainer {
   position: sticky;
   bottom: 0;

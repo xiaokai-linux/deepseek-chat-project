@@ -6,8 +6,26 @@ import { IconCloseOutline16 } from './icons.js'
 import { IconButton } from './IconButton.js'
 import styles from './Modal.module.css'
 
-/** 当前打开的弹窗，后打开的在末尾；叠放时 Esc 只关闭最上层 */
-const openModals: object[] = []
+/** 弹窗栈的注册令牌；后打开的在末尾，叠放时 Esc 只关闭最上层 */
+export type ModalToken = object
+
+const openModals: ModalToken[] = []
+
+/** 登记一个弹窗层；与 popModalToken 必须成对调用 */
+export const pushModalToken = (token: ModalToken): void => {
+  openModals.push(token)
+}
+
+/** 注销一个弹窗层；token 不在栈中时静默忽略，重复注销不会抛错 */
+export const popModalToken = (token: ModalToken): void => {
+  const index = openModals.indexOf(token)
+  if (index >= 0) {
+    openModals.splice(index, 1)
+  }
+}
+
+/** 是否为当前最上层；Esc 只应由最上层响应 */
+export const isTopModalToken = (token: ModalToken): boolean => openModals.at(-1) === token
 
 /** 遮罩 + 居中卡片，Esc / 点遮罩关闭 */
 export const Modal = ({
@@ -34,16 +52,16 @@ export const Modal = ({
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   useEffect(() => {
-    const token = {}
-    openModals.push(token)
+    const token: ModalToken = {}
+    pushModalToken(token)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && openModals.at(-1) === token) {
+      if (event.key === 'Escape' && isTopModalToken(token)) {
         onCloseRef.current()
       }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      openModals.splice(openModals.indexOf(token), 1)
+      popModalToken(token)
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [])

@@ -43,7 +43,8 @@ export const useFileView = (source: File | string, name: string) => {
 
   const url = state?.source === source && state.type === type ? state.url : undefined
   const image = isImage(type)
-  const openInTab = type === 'application/pdf' || (image && type !== 'image/svg+xml')
-  const action = openInTab ? { target: '_blank', rel: 'noreferrer' } : { download: name }
-  return { url, image, link: url ? { href: url, ...action } : undefined }
+  // PDF 仍在新标签页打开；SVG 沿用隔离策略只读渲染，作为下载入口。
+  // 其余图片不再走 target="_blank"，改由调用方用 openImageViewer 在应用内全屏预览。
+  const action = type === 'application/pdf' ? { target: '_blank', rel: 'noreferrer' } : { download: name }
+  return { url, image, type, link: url ? { href: url, ...action } : undefined }
 }

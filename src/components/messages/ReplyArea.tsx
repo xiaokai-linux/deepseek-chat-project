@@ -1,6 +1,6 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo, useEffect, useState, type ReactNode } from 'react'
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   IconBrowseOutline16,
   IconBrowseWarningOutline16,
@@ -64,9 +64,19 @@ export const ReplyArea = memo(function ReplyArea({
   streaming: boolean
   hasResponse: boolean
 }) {
-  useTranslate()
-  const [open, setOpen] = useState(true)
+  const t = useTranslate()
+  const stepsId = useId()
   const titleActive = streaming && !hasResponse
+  // 思考进行中默认展开；思考结束（正文开始或生成结束）自动收起；历史消息默认收起。
+  const [open, setOpen] = useState(titleActive)
+  const wasTitleActiveRef = useRef(titleActive)
+  useEffect(() => {
+    if (wasTitleActiveRef.current === titleActive) {
+      return
+    }
+    wasTitleActiveRef.current = titleActive
+    setOpen(titleActive)
+  }, [titleActive])
   useTicker(titleActive, 1000)
   if (view.steps.length === 0 && !(message.thinking && streaming)) {
     return null
@@ -78,16 +88,25 @@ export const ReplyArea = memo(function ReplyArea({
   return (
     <div className={styles.area}>
       {title ? (
-        <div className={styles.title} onClick={() => setOpen((value) => !value)}>
+        <button
+          type="button"
+          className={styles.title}
+          aria-expanded={open}
+          aria-controls={open ? stepsId : undefined}
+          title={t(open ? 'replyThinkingCollapse' : 'replyThinkingExpand')}
+          onClick={() => setOpen((value) => !value)}
+        >
           <span className={clsx(styles.titleIcon, stopped && styles.stoppedIcon)}>
             <IconThinkOutline16 />
           </span>
           <span className={clsx(styles.titleText, titleActive && styles.shimmer)}>{title}</span>
-          {open ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
-        </div>
+          <span className={styles.chevron}>
+            {open ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
+          </span>
+        </button>
       ) : null}
       {open || !title ? (
-        <div className={styles.steps}>
+        <div id={stepsId} className={styles.steps}>
           {view.steps.map((step, index) => (
             <StepItem
               key={stepKey(step, index)}

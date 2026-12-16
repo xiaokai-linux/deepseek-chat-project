@@ -1,5 +1,21 @@
 import { create } from 'zustand'
 import type { TtsVoice } from './api/speech.js'
+import {
+  createProfile,
+  loadProfiles,
+  removeProfile,
+  saveProfiles,
+  setActiveProfile,
+  setProfileModel,
+  toRequestConfig,
+  updateProfile,
+  type ApiProfile,
+  type ApiProfileInput,
+  type ApiProfilesState,
+  type RequestConfig,
+} from './apiProfiles.js'
+import { clearModelCache } from './api/bridge.js'
+import { DEFAULT_MODEL } from './api/types.js'
 import { normalizeLocation, type UserLocation } from './location.js'
 
 export type Locale = 'zh-CN' | 'en-US'
@@ -7,10 +23,13 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/**
+ * 本机设置，存 localStorage：API 配置、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态。
+ * 请求链路一律通过 getRequestConfig() / getActiveProfile() 读取，不读全局字段。
+ */
 type Settings = {
-  apiKey: string | null
-  serverUrl: string
+  profiles: ApiProfile[]
+  activeProfileId: string | null
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
@@ -21,8 +40,6 @@ type Settings = {
 }
 
 const KEYS = {
-  apiKey: 'chat-demo:api-key',
-  serverUrl: 'chat-demo:server-url',
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
@@ -89,9 +106,16 @@ const initialThemePreference = (): ThemePreference => {
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
+const initialProfiles = loadProfiles()
+
+const getActiveFrom = (
+  profiles: ApiProfile[],
+  activeProfileId: string | null
+): ApiProfile | null => profiles.find((profile) => profile.id === activeProfileId) ?? null
+
 export const useSettings = create<Settings>(() => ({
-  apiKey: read(KEYS.apiKey),
-  serverUrl: read(KEYS.serverUrl) ?? '',
+  profiles: initialProfiles.profiles,
+  activeProfileId: initialProfiles.activeId,
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
@@ -100,6 +124,77 @@ export const useSettings = create<Settings>(() => ({
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
 }))
+
+/** 提交一次配置变更：落盘新键 + 同步 store 切片 */
+const commitProfiles = (state: ApiProfilesState) => {
+  saveProfiles(state)
+  useSettings.setState({ profiles: state.profiles, activeProfileId: state.activeId })
+}
+
+const currentProfilesState = (): ApiProfilesState => {
+  const { profiles, activeProfileId } = useSettings.getState()
+  return { version: 1, profiles, activeId: activeProfileId }
+}
+
+/** 未配置态的兜底配置：直连内置地址、空凭据、默认模型。 */
+const UNCONFIGURED_CONFIG = (): RequestConfig =>
+  Object.freeze({
+    profileId: null,
+    baseUrl: __API_ORIGIN__,
+    kind: 'direct' as const,
+    apiKey: '',
+    providerId: null,
+    model: DEFAULT_MODEL,
+  })
+
+/** 当前配置；未配置态为 null。 */
+export const getActiveProfile = (): ApiProfile | null => {
+  const { profiles, activeProfileId } = useSettings.getState()
+  return getActiveFrom(profiles, activeProfileId)
+}
+
+/**
+ * 取一次请求的不可变快照。**只在发起用户动作那一刻调用一次**，
+ * 之后流式与重试全程复用同一份，切换配置 / 模型不影响进行中的生成。
+ */
+export const getRequestConfig = (): RequestConfig => {
+  const profile = getActiveProfile()
+  return profile ? toRequestConfig(profile) : UNCONFIGURED_CONFIG()
+}
+
+/** 当前配置存在且 apiKey 非空才允许发请求。 */
+export const hasUsableProfile = (): boolean => {
+  const profile = getActiveProfile()
+  return profile !== null && profile.apiKey.trim().length > 0
+}
+
+export const addApiProfile = (input: ApiProfileInput): void => {
+  commitProfiles(createProfile(input, currentProfilesState()))
+}
+
+export const updateApiProfile = (id: string, input: ApiProfileInput): void => {
+  commitProfiles(updateProfile(id, input, currentProfilesState()))
+}
+
+/** 删除配置；同时清理该配置在内存中的模型列表缓存（U5）。 */
+export const removeApiProfile = (id: string): void => {
+  commitProfiles(removeProfile(id, currentProfilesState()))
+  clearModelCache(id)
+}
+
+export const setActiveApiProfile = (id: string): void => {
+  commitProfiles(setActiveProfile(id, currentProfilesState()))
+}
+
+/** 设置当前配置的模型名；空串表示回落到 DEFAULT_MODEL。 */
+export const setActiveModel = (model: string): void => {
+  const { profiles, activeProfileId } = useSettings.getState()
+  const active = getActiveFrom(profiles, activeProfileId)
+  if (!active) {
+    return
+  }
+  commitProfiles(setProfileModel(active.id, model, currentProfilesState()))
+}
 
 export const setLocale = (locale: Locale) => {
   write(KEYS.locale, locale)
@@ -121,25 +216,6 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => {
   write(KEYS.ttsVoice, ttsVoice)
   useSettings.setState({ ttsVoice })
 }
-
-export const setApiKey = (apiKey: string | null) => {
-  write(KEYS.apiKey, useSettings.getState().serverUrl ? null : apiKey)
-  useSettings.setState({ apiKey })
-}
-
-export const setServerUrl = (serverUrl: string) => {
-  const normalized = serverUrl.trim().replace(/\/+$/, '')
-  if (normalized !== useSettings.getState().serverUrl) {
-    write(KEYS.serverUrl, normalized || null)
-    write(KEYS.apiKey, null)
-    useSettings.setState({ serverUrl: normalized, apiKey: null })
-  }
-}
-
-export const getApiOrigin = (): string =>
-  useSettings.getState().serverUrl || __API_ORIGIN__
-
-export const usesApiGateway = (): boolean => useSettings.getState().serverUrl.length > 0
 
 export const setThinking = (thinking: boolean) => {
   write(KEYS.thinking, String(thinking))

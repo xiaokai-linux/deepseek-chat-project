@@ -6,6 +6,7 @@ import type { FileAttachment } from '../../services/chat/types.js'
 import { IconPhotoErrorFill20, IconRefreshOutline16 } from '../base/icons.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { FileCard } from '../files/FileCard.js'
+import { openImageViewer } from '../files/imageViewerState.js'
 import { useFileView } from '../files/useFileView.js'
 import styles from './MessageFile.module.css'
 
@@ -112,11 +113,19 @@ export const MessageFile = ({
       )
     }
 
-    // 正常态：链接到原件
-    return link ? (
-      <a className={clsx(styles.image, styles.imageThumb)} {...link} title={file.name}>
+    // 正常态：在应用内全屏预览（不再新标签页打开）
+    return url ? (
+      <button
+        type="button"
+        className={clsx(styles.image, styles.imageThumb)}
+        title={file.name}
+        aria-label={t('imageViewerOpen', { name: file.name })}
+        onClick={(event) =>
+          openImageViewer({ src: url, name: file.name, trigger: event.currentTarget })
+        }
+      >
         {preview}
-      </a>
+      </button>
     ) : (
       // 原件还没加载出来（极短暂）
       <div className={styles.image} />

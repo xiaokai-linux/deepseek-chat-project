@@ -3,10 +3,10 @@ declare const styles: {
   readonly "actions": string;
   readonly "waiting": string;
   readonly "waitingDot": string;
-  readonly "fading": string;
   readonly "notice": string;
   readonly "noticeAction": string;
   readonly "bottom": string;
+  readonly "modelTag": string;
   readonly "alwaysShow": string;
   readonly "continueButton": string;
   readonly "summary": string;

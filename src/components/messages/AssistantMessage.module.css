@@ -100,6 +100,26 @@
   transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
 }
 
+/* 本轮回答所用模型；窄屏可压缩但不换行挤压操作区 */
+.modelTag {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 180px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
+}
+
+@media not all and (min-width: 768px) {
+  .modelTag {
+    max-width: 96px;
+  }
+}
+
 .alwaysShow {
   opacity: 1;
 }

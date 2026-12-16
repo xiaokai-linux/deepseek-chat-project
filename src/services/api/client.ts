@@ -1,5 +1,5 @@
 import { translate, type TranslationMessage } from '../../i18n/index.js'
-import { getApiOrigin, usesApiGateway } from '../settings.js'
+import type { RequestConfig } from '../apiProfiles.js'
 import { resizeUploadImage } from '../../utils/resizeUploadImage.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
@@ -11,9 +11,7 @@ import type {
   MessageStreamEvent,
 } from './types.js'
 
-/** 构建期 API 地址，默认 https://api.deepseek.com；可在设置中改用自建网关 */
-export const API_ORIGIN = __API_ORIGIN__
-const anthropicBaseUrl = () => `${getApiOrigin()}/anthropic/v1`
+const anthropicBaseUrl = (config: RequestConfig) => `${config.baseUrl}/anthropic/v1`
 /** 引用 Files API 上传的图片、调用 Anthropic 兼容 Files API 时必须携带 */
 const FILES_BETA = 'files-api-2025-04-14'
 
@@ -83,22 +81,35 @@ export const request = async (url: string, init: RequestInit): Promise<Response>
   return response
 }
 
-export const apiAuthHeaders = (apiKey: string): Record<string, string> =>
-  usesApiGateway()
-    ? { 'x-app-password': apiKey }
-    : { Authorization: `Bearer ${apiKey}` }
+/** 网关模式用 x-app-password（可附带 x-provider-id），直连用 Authorization: Bearer */
+export const apiAuthHeaders = (config: RequestConfig): Record<string, string> =>
+  config.kind === 'gateway'
+    ? {
+        'x-app-password': config.apiKey,
+        ...(config.providerId ? { 'x-provider-id': config.providerId } : {}),
+      }
+    : { Authorization: `Bearer ${config.apiKey}` }
 
-const anthropicHeaders = (apiKey: string, beta: boolean): Record<string, string> => ({
-  ...(usesApiGateway() ? { 'x-app-password': apiKey } : { 'x-api-key': apiKey }),
+/** Anthropic 接口：网关模式用 x-app-password（可附带 x-provider-id），直连用 x-api-key */
+const anthropicHeaders = (config: RequestConfig, beta: boolean): Record<string, string> => ({
+  ...(config.kind === 'gateway'
+    ? {
+        'x-app-password': config.apiKey,
+        ...(config.providerId ? { 'x-provider-id': config.providerId } : {}),
+      }
+    : { 'x-api-key': config.apiKey }),
   // Files API 和通过 file_id 引用图片时必传；纯文本聊天无需携带。
   ...(beta ? { 'anthropic-beta': FILES_BETA } : {}),
 })
 
-/** 用 GET /models 校验 API Key（不产生费用） */
-export const verifyApiKey = async (apiKey: string, signal?: AbortSignal): Promise<void> => {
-  await request(`${getApiOrigin()}/models`, {
+/** 用 GET /models 校验凭据（不产生费用） */
+export const verifyCredentials = async (
+  config: RequestConfig,
+  signal?: AbortSignal
+): Promise<void> => {
+  await request(`${config.baseUrl}/models`, {
     method: 'GET',
-    headers: apiAuthHeaders(apiKey),
+    headers: apiAuthHeaders(config),
     signal,
   })
 }
@@ -108,7 +119,7 @@ export const verifyApiKey = async (apiKey: string, signal?: AbortSignal): Promis
  * purpose 为 null 时不传该字段（图片）；purpose 必须排在 file 之前。
  */
 export const uploadFile = async (
-  apiKey: string,
+  config: RequestConfig,
   file: File,
   purpose: FilePurpose | null,
   signal?: AbortSignal
@@ -118,9 +129,9 @@ export const uploadFile = async (
     form.append('purpose', purpose)
   }
   form.append('file', purpose === null ? await resizeUploadImage(file, signal) : file)
-  const response = await request(`${anthropicBaseUrl()}/files`, {
+  const response = await request(`${anthropicBaseUrl(config)}/files`, {
     method: 'POST',
-    headers: anthropicHeaders(apiKey, true),
+    headers: anthropicHeaders(config, true),
     body: form,
     signal,
   })
@@ -128,10 +139,10 @@ export const uploadFile = async (
 }
 
 /** DELETE /anthropic/v1/files/{file_id} */
-export const deleteFile = async (apiKey: string, fileId: string): Promise<void> => {
-  await request(`${anthropicBaseUrl()}/files/${encodeURIComponent(fileId)}`, {
+export const deleteFile = async (config: RequestConfig, fileId: string): Promise<void> => {
+  await request(`${anthropicBaseUrl(config)}/files/${encodeURIComponent(fileId)}`, {
     method: 'DELETE',
-    headers: anthropicHeaders(apiKey, true),
+    headers: anthropicHeaders(config, true),
   })
 }
 
@@ -147,14 +158,14 @@ const hasFile = (body: CreateMessageRequest) =>
  * ping、保活注释与无法解析的内容不产出；中止请求时抛出 signal 的 AbortError。
  */
 export async function* streamMessage(
-  apiKey: string,
+  config: RequestConfig,
   body: CreateMessageRequest,
   signal: AbortSignal
 ): AsyncGenerator<MessageStreamEvent> {
-  const response = await request(`${anthropicBaseUrl()}/messages`, {
+  const response = await request(`${anthropicBaseUrl(config)}/messages`, {
     method: 'POST',
     headers: {
-      ...anthropicHeaders(apiKey, hasFile(body)),
+      ...anthropicHeaders(config, hasFile(body)),
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
     },

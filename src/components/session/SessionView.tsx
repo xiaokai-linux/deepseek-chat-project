@@ -2,6 +2,8 @@ import clsx from 'clsx'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
+import { DEFAULT_MODEL } from '../../services/api/types.js'
+import { useSettings } from '../../services/settings.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
 import { MessageList } from '../messages/MessageList.js'
 import { MobileHeader } from './MobileHeader.js'
@@ -20,15 +22,22 @@ export const SessionView = ({
   const t = useTranslate()
   const isMobile = useIsMobile()
   const title = session.title || t('untitledChat')
+  const activeProfileId = useSettings((state) => state.activeProfileId)
+  const profiles = useSettings((state) => state.profiles)
+  const active = profiles.find((profile) => profile.id === activeProfileId) ?? null
+  // 移动端空间不足，只显示模型名；桌面端显示「配置名 · 模型」
+  const model = active ? active.model || DEFAULT_MODEL : ''
+  const profileLabel = active ? (isMobile ? model : `${active.name} · ${model}`) : ''
   return (
     <div className={styles.view}>
       {isMobile ? (
-        <MobileHeader title={title} />
+        <MobileHeader title={title} subtitle={profileLabel} />
       ) : (
         <div className={styles.header}>
           <div className={clsx(styles.title, siderCollapsed && styles.withCollapsedSider)}>
             {title}
           </div>
+          {profileLabel ? <div className={styles.profile}>{profileLabel}</div> : null}
         </div>
       )}
       <MessageList

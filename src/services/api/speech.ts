@@ -1,13 +1,13 @@
 import { ApiError, apiAuthHeaders, request } from './client.js'
-import { getApiOrigin } from '../settings.js'
+import type { RequestConfig } from '../apiProfiles.js'
 
 /**
  * 语音接口：
  * - ASR：POST /v1/tools/asr，multipart 上传 WAV / Ogg Opus，一次返回全文
  * - TTS：POST /v1/tools/tts，返回音频字节流（产出首帧后即返回 200）
- * 鉴权都用 Authorization: Bearer。
+ * 鉴权：直连用 Authorization: Bearer，网关用 x-app-password（可附带 x-provider-id）。
  */
-const toolsBaseUrl = () => `${getApiOrigin()}/v1/tools`
+const toolsBaseUrl = (config: RequestConfig) => `${config.baseUrl}/v1/tools`
 
 export type TtsVoice = 'stella' | 'tide'
 
@@ -16,15 +16,15 @@ export const TTS_SAMPLE_RATE = 24000
 
 /** 语音识别：audio 为 WAV（单声道 16-bit PCM）或 Ogg Opus，时长不超过 120 秒、大小不超过 8 MiB */
 export const transcribe = async (
-  apiKey: string,
+  config: RequestConfig,
   audio: Blob,
   signal?: AbortSignal
 ): Promise<string> => {
   const form = new FormData()
   form.append('file', audio, 'recording.wav')
-  const response = await request(`${toolsBaseUrl()}/asr`, {
+  const response = await request(`${toolsBaseUrl(config)}/asr`, {
     method: 'POST',
-    headers: apiAuthHeaders(apiKey),
+    headers: apiAuthHeaders(config),
     body: form,
     signal,
   })
@@ -48,14 +48,14 @@ export const transcribe = async (
 
 /** 语音合成：返回裸 PCM 字节流；服务端默认过滤代码块、表格、引用标记与长公式 */
 export const synthesize = async (
-  apiKey: string,
+  config: RequestConfig,
   text: string,
   voice: TtsVoice,
   signal: AbortSignal
 ): Promise<ReadableStream<Uint8Array>> => {
-  const response = await request(`${toolsBaseUrl()}/tts`, {
+  const response = await request(`${toolsBaseUrl(config)}/tts`, {
     method: 'POST',
-    headers: { ...apiAuthHeaders(apiKey), 'Content-Type': 'application/json' },
+    headers: { ...apiAuthHeaders(config), 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, voice_id: voice, format: 'pcm', filter_markdown: true }),
     signal,
   })

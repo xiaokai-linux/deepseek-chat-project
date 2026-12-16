@@ -9,6 +9,7 @@ import {
   IconLoadingOutline16,
   IconSettingsOutline16,
   IconUploadOutline14,
+  IconBrowseOutline16,
 } from '../base/icons.js'
 import {
   BackupError,
@@ -16,14 +17,12 @@ import {
   exportHistory,
   importHistory,
 } from '../../services/chat/backup.js'
-import { useIsMobile } from '../../app/viewport.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
   setLocale,
   setLocation,
-  setServerUrl,
   setThemePreference,
   setTtsVoice,
   useSettings,
@@ -34,12 +33,12 @@ import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
-import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
+import { ApiProfilesSection } from './ApiProfilesSection.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）与「数据管理」（API Key、导入、导出、删除）。
+ * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）、「API 配置与模型」与「数据管理」（导入、导出、删除）。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -54,6 +53,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     label: 'settingDialogAsideGeneralOptionLabel',
     icon: <IconSettingsOutline16 />,
   },
+  {
+    value: 'api',
+    label: 'settingDialogAsideApiOptionLabel',
+    icon: <IconBrowseOutline16 />,
+  },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
 ]
 
@@ -63,11 +67,8 @@ const SettingsContent = ({
   historyImport: ReturnType<typeof useHistoryImport>
 }) => {
   const t = useTranslate()
-  const isMobile = useIsMobile()
   // 打开时按调用方指定的分组选中，之后在弹窗内切换
   const [section, setSection] = useState(() => useSettingsDialog.getState().section)
-  // 切换分组不丢失正在输入的 API Key
-  const apiKeyEditor = useApiKeyEditor()
   const historyDelete = useHistoryDelete()
   const replacingHistory = useChatStore((state) => state.importingHistory)
   const historyBusy = historyImport.busy || historyDelete.busy || replacingHistory
@@ -108,10 +109,10 @@ const SettingsContent = ({
               <TtsVoiceSetting />
               <LocationSetting />
             </>
+          ) : section === 'api' ? (
+            <ApiProfilesSection />
           ) : (
             <>
-              <ApiServerField />
-              <ApiKeyField editor={apiKeyEditor} />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <SettingCell
@@ -129,7 +130,6 @@ const SettingsContent = ({
                   </Button>
                 }
               />
-              {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
             </>
           )}
         </div>
@@ -137,75 +137,6 @@ const SettingsContent = ({
       {historyImport.file ? <ImportConfirm historyImport={historyImport} /> : null}
       {historyDelete.opened ? <DeleteAllConfirm historyDelete={historyDelete} /> : null}
     </>
-  )
-}
-
-const ApiServerField = () => {
-  const t = useTranslate()
-  const savedUrl = useSettings((state) => state.serverUrl)
-  const [value, setValue] = useState(savedUrl)
-  const [invalid, setInvalid] = useState(false)
-  const save = () => {
-    const normalized = value.trim().replace(/\/+$/, '')
-    if (normalized) {
-      try {
-        const url = new URL(normalized)
-        if (
-          url.protocol !== 'https:' &&
-          !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))
-        ) {
-          setInvalid(true)
-          return
-        }
-      } catch {
-        setInvalid(true)
-        return
-      }
-    }
-    setInvalid(false)
-    setValue(normalized)
-    setServerUrl(normalized)
-  }
-
-  return (
-    <div className={styles.cell}>
-      <div className={styles.apiKey}>
-        <div className={styles.label}>{t('apiServerUrl')}</div>
-        <div className={styles.apiKeyInput}>
-          <input
-            type="url"
-            inputMode="url"
-            autoComplete="url"
-            spellCheck={false}
-            placeholder={t('apiServerUrlPlaceholder')}
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value)
-              setInvalid(false)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                save()
-              }
-            }}
-          />
-          {value !== savedUrl ? (
-            <>
-              <span className={styles.divider} />
-              <button
-                type="button"
-                className={styles.confirm}
-                onClick={save}
-              >
-                {t('save')}
-              </button>
-            </>
-          ) : null}
-        </div>
-        {invalid ? <div className={styles.error}>{t('apiServerUrlInvalid')}</div> : null}
-        <div className={styles.description}>{t('apiServerUrlDescription')}</div>
-      </div>
-    </div>
   )
 }
 
