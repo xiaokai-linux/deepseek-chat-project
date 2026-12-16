@@ -104,21 +104,19 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
             <div className={styles.emptySearch}>
               {query.trim() ? t('noChatsFound') : t('noChatsYet')}
             </div>
-          ) : (
-            groups.map((group) => (
-              <div key={group.key} className={styles.section}>
-                <div className={styles.sectionHeader}>{group.label}</div>
-                {group.sessions.map((session) => (
-                  <SessionItem
-                    key={session.id}
-                    session={session}
-                    active={session.id === activeId}
-                    onDelete={() => setDeleting(session)}
-                  />
-                ))}
-              </div>
-            ))
-          )}
+          ) : groups.map((group) => (
+            <div key={group.key} className={styles.section}>
+              <div className={styles.sectionHeader}>{group.label}</div>
+              {group.sessions.map((session) => (
+                <SessionItem
+                  key={session.id}
+                  session={session}
+                  active={session.id === activeId}
+                  onDelete={() => setDeleting(session)}
+                />
+              ))}
+            </div>
+          ))}
         </div>
       </div>
       <div className={styles.bottom}>
