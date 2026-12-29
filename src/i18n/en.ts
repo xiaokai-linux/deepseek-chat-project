@@ -245,7 +245,20 @@ export const en = {
   apiProfileAdvancedToggle: 'Advanced options',
   apiProfileVerifyInvalid:
     'The API Key or backend access password is invalid. Please check it and try again.',
+  apiProfileVerifyInvalidDetail: 'The API Key or backend access password is invalid: {message}',
   apiProfileVerifyFailed: 'Verification failed: {message}',
+  apiProfileGatewayPasswordLabel: 'Backend access password',
+  apiProfileKindDirectHint:
+    'Direct: enter a DeepSeek API Key (starts with sk-); the Base URL is usually https://api.deepseek.com.',
+  apiProfileKindGatewayHint:
+    'Gateway: enter your own backend URL and backend access password (APP_PASSWORD).',
+  firstRunTitle: 'First-time setup',
+  firstRunDescription: 'Enter your API credential and Base URL to get started.',
+  firstRunSubmit: 'Save and continue',
+  firstRunStorageHint:
+    'The configuration is stored on this device and loaded automatically next time.',
+  firstRunStorageHintAndroid:
+    'The configuration is encrypted in the app-private deepseek-chat/api后端 folder and loaded automatically next time.',
   updateAvailableTitle: 'Update available',
   updateAvailableVersion: 'Latest version: {version}',
   updateInstallNote: 'After downloading, open the APK and confirm installation in Android.',

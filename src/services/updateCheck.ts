@@ -81,7 +81,7 @@ export const checkForAppUpdate = async (): Promise<AppUpdate | null> => {
     notes: typeof release.body === 'string' ? release.body : '',
     releaseUrl: typeof release.html_url === 'string' ? release.html_url : RELEASE_URL,
     apkUrl: apk.browser_download_url,
-    requiresReinstall: isNewerVersion('0.1.6', __APP_VERSION__),
+    requiresReinstall: isNewerVersion('0.1.5', __APP_VERSION__),
   }
 }
 

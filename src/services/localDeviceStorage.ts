@@ -7,7 +7,6 @@ const CHAT_BACKUP_PATH = `${ROOT}/chat_demo/latest-history.zip`
 const PROFILES_KEY = 'chat-demo:api-profiles'
 const LEGACY_PROFILE_KEYS = ['chat-demo:api-key', 'chat-demo:server-url']
 
-type ProfilesSnapshot = { version: number; profiles: { updatedAt?: number }[] }
 type SecureStoragePlugin = {
   encrypt(options: { value: string }): Promise<{ value: string }>
   decrypt(options: { value: string }): Promise<{ value: string }>
@@ -15,28 +14,6 @@ type SecureStoragePlugin = {
 
 const secureStorage = registerPlugin<SecureStoragePlugin>('SecureStorage')
 let hydratedApiProfiles: string | null = null
-
-const isProfilesSnapshot = (value: unknown): value is ProfilesSnapshot =>
-  typeof value === 'object' &&
-  value !== null &&
-  'version' in value &&
-  (value as ProfilesSnapshot).version === 1 &&
-  'profiles' in value &&
-  Array.isArray((value as ProfilesSnapshot).profiles)
-
-const latestProfileUpdate = (raw: string | null): number => {
-  if (!raw) {
-    return -1
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    return isProfilesSnapshot(parsed)
-      ? Math.max(-1, ...parsed.profiles.map((profile) => profile.updatedAt ?? 0))
-      : -1
-  } catch {
-    return -1
-  }
-}
 
 const isMissingFile = (error: unknown) =>
   error instanceof Error && /does not exist|not found/i.test(error.message)
@@ -79,7 +56,11 @@ export const initializeDeviceStorage = async (): Promise<void> => {
   await ensureDirectory(`${ROOT}/chat_demo`)
 }
 
-/** 将加密 API 配置恢复到启动内存，清除 Android WebView 中的明文副本。 */
+/**
+ * 启动时从应用私有目录读取加密 API 配置并恢复到内存。
+ * 文件不存在（首次安装）时不写入任何内容，由首次配置页引导用户填写并保存；
+ * 仅在文件缺失时把旧版本 WebView localStorage 中的配置迁移一次。
+ */
 export const hydrateApiProfiles = async (): Promise<void> => {
   if (!isAndroidApp()) {
     return
@@ -100,19 +81,15 @@ export const hydrateApiProfiles = async (): Promise<void> => {
     }
   }
 
-  const localSnapshot = localStorage.getItem(PROFILES_KEY)
-  if (
-    fileSnapshot !== null &&
-    latestProfileUpdate(fileSnapshot) > latestProfileUpdate(localSnapshot)
-  ) {
+  if (fileSnapshot !== null) {
     hydratedApiProfiles = fileSnapshot
-  } else if (localSnapshot) {
+    clearApiProfilesFromLocalStorage()
+    return
+  }
+  const localSnapshot = localStorage.getItem(PROFILES_KEY)
+  if (localSnapshot) {
     hydratedApiProfiles = localSnapshot
     await persistApiProfiles(localSnapshot)
-  } else {
-    hydratedApiProfiles = fileSnapshot
-  }
-  if (hydratedApiProfiles !== null) {
     clearApiProfilesFromLocalStorage()
   }
 }

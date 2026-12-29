@@ -235,7 +235,18 @@ export const zh = {
   apiProfileNotePlaceholder: '可选备注',
   apiProfileAdvancedToggle: '高级选项',
   apiProfileVerifyInvalid: 'API Key 或后端访问密码无效，请检查后重试',
+  apiProfileVerifyInvalidDetail: 'API Key 或后端访问密码无效：{message}',
   apiProfileVerifyFailed: '校验失败：{message}',
+  apiProfileGatewayPasswordLabel: '后端访问密码',
+  apiProfileKindDirectHint:
+    '直连：填写 DeepSeek 官方 API Key（以 sk- 开头），Base URL 一般为 https://api.deepseek.com。',
+  apiProfileKindGatewayHint: '自建网关：填写你的后端地址和后端访问密码（APP_PASSWORD）。',
+  firstRunTitle: '首次配置',
+  firstRunDescription: '请填写 API 凭据和 Base URL，校验通过后即可开始使用。',
+  firstRunSubmit: '保存并进入',
+  firstRunStorageHint: '配置保存在本机，下次打开应用会自动读取。',
+  firstRunStorageHintAndroid:
+    '配置会加密保存到本机应用私有目录 deepseek-chat/api后端，下次打开应用自动读取。',
   updateAvailableTitle: '发现新版本',
   updateAvailableVersion: '最新版本：{version}',
   updateInstallNote: '下载完成后请打开 APK 并按 Android 系统提示确认安装。',

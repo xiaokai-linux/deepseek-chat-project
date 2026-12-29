@@ -2,10 +2,10 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate, type TranslationMessage } from '../../i18n/index.js'
-import { ApiError, verifyCredentials } from '../../services/api/client.js'
-import { classifyApiError } from '../../services/api/errors.js'
+import { verifyCredentials } from '../../services/api/client.js'
 import {
   normalizeBaseUrl,
+  normalizeCredential,
   toRequestConfig,
   validateProfileInput,
   type ApiProfile,
@@ -17,25 +17,8 @@ import { Button } from '../base/Button.js'
 import { IconEditOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
+import { describeVerifyError } from './verifyErrorMessage.js'
 import styles from './ApiProfiles.module.css'
-
-/** 凭据校验失败时显示在表单内的可读原因 */
-const describeVerifyError = (cause: unknown): TranslationMessage => {
-  const condition = classifyApiError(cause)
-  if (condition === 'unauthorized') {
-    if (cause instanceof ApiError && /invalid backend access password/i.test(cause.message)) {
-      return { key: 'serverPasswordInvalid' }
-    }
-    return { key: 'apiProfileVerifyInvalid' }
-  }
-  if (condition === 'network') {
-    return { key: 'commonNetworkErrorToast' }
-  }
-  return {
-    key: 'apiProfileVerifyFailed',
-    params: { message: cause instanceof Error ? cause.message : String(cause) },
-  }
-}
 
 /**
  * 新增 / 编辑 API 配置的表单弹窗。
@@ -100,7 +83,7 @@ export const ApiProfileForm = ({
           name: name.trim(),
           baseUrl: normalizeBaseUrl(baseUrl),
           kind,
-          apiKey,
+          apiKey: normalizeCredential(kind, apiKey),
           model: profile?.model ?? '',
           providerId: providerId.trim(),
           createdAt: 0,
@@ -198,6 +181,9 @@ export const ApiProfileForm = ({
             </button>
           ))}
         </div>
+        <span className={styles.description}>
+          {t(kind === 'direct' ? 'apiProfileKindDirectHint' : 'apiProfileKindGatewayHint')}
+        </span>
       </div>
 
       <label className={styles.field}>
@@ -222,7 +208,7 @@ export const ApiProfileForm = ({
 
       <div className={styles.field}>
         <span className={styles.fieldLabel}>
-          {t('apiProfileApiKeyLabel')}
+          {t(kind === 'direct' ? 'apiProfileApiKeyLabel' : 'apiProfileGatewayPasswordLabel')}
           <span className={styles.fieldRequired}>*</span>
         </span>
         {keyEditing ? (
@@ -233,7 +219,9 @@ export const ApiProfileForm = ({
             spellCheck={false}
             // 移动端打开时不弹键盘，点编辑后才聚焦
             autoFocus={!isMobile || profile !== undefined}
-            placeholder={t('apiProfileApiKeyPlaceholder')}
+            placeholder={t(
+              kind === 'direct' ? 'apiProfileApiKeyPlaceholder' : 'serverPasswordPlaceholder'
+            )}
             value={apiKey}
             onChange={(event) => {
               setApiKey(event.target.value)

@@ -27,9 +27,10 @@ import { closeMobileSider } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import { UpdateNotice } from '../components/updates/UpdateNotice.js'
 import { isAndroidApp, reportDeviceStorageError } from '../services/localDeviceStorage.js'
+import { FirstRunSetup } from '../components/setup/FirstRunSetup.js'
 import styles from './App.module.css'
 
-export const App = () => {
+const ChatApp = () => {
   const t = useTranslate()
   const isMobile = useIsMobile()
   const locale = useSettings((state) => state.locale)
@@ -184,4 +185,13 @@ export const App = () => {
       <Toast />
     </>
   )
+}
+
+/** 没有可用 API 配置时先显示首次配置页，配置保存后再进入聊天界面。 */
+export const App = () => {
+  const hasUsableProfile = useSettings((state) => {
+    const active = state.profiles.find((profile) => profile.id === state.activeProfileId)
+    return active !== undefined && active.apiKey.trim().length > 0
+  })
+  return hasUsableProfile ? <ChatApp /> : <FirstRunSetup />
 }

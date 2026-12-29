@@ -100,6 +100,10 @@ export const normalizeBaseUrl = (value: string): string => {
   return normalized
 }
 
+/** 凭据规范化：直连 API Key 去掉首尾空白；自建网关密码保留首尾空格，仅去掉粘贴带入的换行。 */
+export const normalizeCredential = (kind: ApiProfileKind, value: string): string =>
+  kind === 'direct' ? value.trim() : value.replace(/^[\r\n]+|[\r\n]+$/g, '')
+
 const isString = (value: unknown): value is string => typeof value === 'string'
 
 const isProfile = (value: unknown): value is ApiProfile =>
@@ -206,7 +210,12 @@ export const saveProfiles = (state: ApiProfilesState): void => {
  * 且不删除旧键 —— 迁移只执行一次，用户删除的配置不会在刷新后复活。
  */
 export const loadProfiles = (): ApiProfilesState => {
-  const stored = parseState(getHydratedApiProfiles() ?? readItem(PROFILES_STORAGE_KEY))
+  if (isAndroidApp()) {
+    // Android 只以应用私有目录中的加密配置文件为准；首次没有文件时返回空配置，由首次配置页负责创建
+    const stored = parseState(getHydratedApiProfiles())
+    return stored ?? { version: 1, profiles: [], activeId: null }
+  }
+  const stored = parseState(readItem(PROFILES_STORAGE_KEY))
   if (stored) {
     return stored
   }
@@ -245,7 +254,7 @@ const toProfileFields = (input: ApiProfileInput, model: string) => ({
   name: input.name.trim(),
   baseUrl: normalizeBaseUrl(input.baseUrl),
   kind: input.kind,
-  apiKey: input.apiKey,
+  apiKey: normalizeCredential(input.kind, input.apiKey),
   model,
   providerId: (input.providerId ?? '').trim(),
   note: (input.note ?? '').trim(),
