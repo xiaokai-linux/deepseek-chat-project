@@ -100,9 +100,18 @@ export const normalizeBaseUrl = (value: string): string => {
   return normalized
 }
 
-/** 凭据规范化：直连 API Key 去掉首尾空白；自建网关密码保留首尾空格，仅去掉粘贴带入的换行。 */
+/**
+ * 凭据规范化：
+ * - 直连 API Key 去掉首尾空白和误粘贴的 "Bearer " 前缀；
+ * - 自建网关密码保留首尾空格，仅去掉粘贴带入的首尾换行。
+ */
 export const normalizeCredential = (kind: ApiProfileKind, value: string): string =>
-  kind === 'direct' ? value.trim() : value.replace(/^[\r\n]+|[\r\n]+$/g, '')
+  kind === 'direct'
+    ? value
+        .trim()
+        .replace(/^Bearer\s+/i, '')
+        .trim()
+    : value.replace(/^[\r\n]+|[\r\n]+$/g, '')
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 
