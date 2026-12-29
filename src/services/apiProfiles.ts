@@ -1,10 +1,17 @@
 import type { TranslationMessage } from '../i18n/index.js'
 import { DEFAULT_MODEL } from './api/types.js'
+import {
+  clearApiProfilesFromLocalStorage,
+  getHydratedApiProfiles,
+  isAndroidApp,
+  persistApiProfiles,
+  reportDeviceStorageError,
+} from './localDeviceStorage.js'
 
 /** 配置类别：direct 直连上游；gateway 走自建网关（x-app-password + 可选 x-provider-id）。 */
 export type ApiProfileKind = 'direct' | 'gateway'
 
-/** 持久化的一条 API 配置。apiKey 明文存储（决策 Q3），界面只显示掩码。 */
+/** 持久化的一条 API 配置；Android 会将配置副本保存在应用私有目录中。 */
 export type ApiProfile = {
   id: string
   /** 列表内唯一、非空。迁移生成的默认配置名为 'Default'（与语言无关的标识，不属于界面文案）。 */
@@ -65,7 +72,7 @@ const writeItem = (key: string, value: string): boolean => {
     localStorage.setItem(key, value)
     return true
   } catch {
-    // 存储不可用时只在内存中生效
+    // 调用方会记录存储失败，避免把持久化失败伪装成保存成功。
     return false
   }
 }
@@ -175,7 +182,22 @@ const migrateFromLegacy = (): ApiProfilesState => {
 }
 
 export const saveProfiles = (state: ApiProfilesState): void => {
-  writeItem(PROFILES_STORAGE_KEY, JSON.stringify(state))
+  const serialized = JSON.stringify(state)
+  if (isAndroidApp()) {
+    try {
+      clearApiProfilesFromLocalStorage()
+    } catch (error) {
+      reportDeviceStorageError('clear API profiles from localStorage', error)
+    }
+  } else if (!writeItem(PROFILES_STORAGE_KEY, serialized)) {
+    reportDeviceStorageError('save API profiles to localStorage', new Error('Storage write failed'))
+  }
+  void persistApiProfiles(serialized).catch((error: unknown) => {
+    reportDeviceStorageError('save API profiles to device files', error)
+    void import('../components/base/toastState.js').then(({ showToast }) =>
+      showToast({ key: 'deviceApiConfigSaveFailed' })
+    )
+  })
 }
 
 /**
@@ -184,7 +206,7 @@ export const saveProfiles = (state: ApiProfilesState): void => {
  * 且不删除旧键 —— 迁移只执行一次，用户删除的配置不会在刷新后复活。
  */
 export const loadProfiles = (): ApiProfilesState => {
-  const stored = parseState(readItem(PROFILES_STORAGE_KEY))
+  const stored = parseState(getHydratedApiProfiles() ?? readItem(PROFILES_STORAGE_KEY))
   if (stored) {
     return stored
   }
@@ -223,7 +245,7 @@ const toProfileFields = (input: ApiProfileInput, model: string) => ({
   name: input.name.trim(),
   baseUrl: normalizeBaseUrl(input.baseUrl),
   kind: input.kind,
-  apiKey: input.apiKey.trim(),
+  apiKey: input.apiKey,
   model,
   providerId: (input.providerId ?? '').trim(),
   note: (input.note ?? '').trim(),

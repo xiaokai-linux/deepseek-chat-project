@@ -246,6 +246,19 @@ export const en = {
   apiProfileVerifyInvalid:
     'The API Key or backend access password is invalid. Please check it and try again.',
   apiProfileVerifyFailed: 'Verification failed: {message}',
+  updateAvailableTitle: 'Update available',
+  updateAvailableVersion: 'Latest version: {version}',
+  updateInstallNote: 'After downloading, open the APK and confirm installation in Android.',
+  updateReinstallWarning:
+    'This is the first release with a stable signing key. Export your chats, then uninstall the old app and install this one; uninstalling clears local settings and chats.',
+  updateDownloadMirror: 'Download from China mirror',
+  updateDownloadOfficial: 'Download from GitHub',
+  updateLater: 'Later',
+  deviceStorageInitFailed:
+    'Secure local storage could not be initialized. Check device storage and verify the API settings.',
+  deviceApiConfigSaveFailed:
+    'The API configuration could not be saved securely on this device. Check storage and retry.',
+  deviceChatBackupFailed: 'The local chat backup failed. Check available device storage.',
 
   // ---------- Image viewer (appended block, do not edit existing lines) ----------
   imageViewerOpen: 'View image: {name}',

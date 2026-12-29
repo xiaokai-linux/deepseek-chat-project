@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate, type TranslationMessage } from '../../i18n/index.js'
-import { verifyCredentials } from '../../services/api/client.js'
+import { ApiError, verifyCredentials } from '../../services/api/client.js'
 import { classifyApiError } from '../../services/api/errors.js'
 import {
   normalizeBaseUrl,
@@ -23,6 +23,9 @@ import styles from './ApiProfiles.module.css'
 const describeVerifyError = (cause: unknown): TranslationMessage => {
   const condition = classifyApiError(cause)
   if (condition === 'unauthorized') {
+    if (cause instanceof ApiError && /invalid backend access password/i.test(cause.message)) {
+      return { key: 'serverPasswordInvalid' }
+    }
     return { key: 'apiProfileVerifyInvalid' }
   }
   if (condition === 'network') {
@@ -97,7 +100,7 @@ export const ApiProfileForm = ({
           name: name.trim(),
           baseUrl: normalizeBaseUrl(baseUrl),
           kind,
-          apiKey: apiKey.trim(),
+          apiKey,
           model: profile?.model ?? '',
           providerId: providerId.trim(),
           createdAt: 0,

@@ -236,6 +236,17 @@ export const zh = {
   apiProfileAdvancedToggle: '高级选项',
   apiProfileVerifyInvalid: 'API Key 或后端访问密码无效，请检查后重试',
   apiProfileVerifyFailed: '校验失败：{message}',
+  updateAvailableTitle: '发现新版本',
+  updateAvailableVersion: '最新版本：{version}',
+  updateInstallNote: '下载完成后请打开 APK 并按 Android 系统提示确认安装。',
+  updateReinstallWarning:
+    '这是首次切换到固定签名版本。请先导出对话，再卸载旧版并安装新版；卸载会清除本机配置和对话。',
+  updateDownloadMirror: '国内镜像下载',
+  updateDownloadOfficial: 'GitHub 官方下载',
+  updateLater: '稍后',
+  deviceStorageInitFailed: '本机安全存储初始化失败；请检查存储空间，并在设置中确认 API 配置。',
+  deviceApiConfigSaveFailed: 'API 配置未能安全写入本机，请检查设备存储空间后重试。',
+  deviceChatBackupFailed: '本机对话备份失败，请检查设备存储空间。',
 
   // ---------- 图片查看器（追加区块，勿改既有行） ----------
   imageViewerOpen: '查看图片：{name}',

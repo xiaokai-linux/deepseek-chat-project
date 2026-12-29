@@ -38,7 +38,7 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 
 ## Data and storage
 
-Your API key and settings are stored in the browser's localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content to the configured API service.
+Your API key and settings are stored locally in the browser. Conversations and original attachments are stored in IndexedDB. On Android, API profiles are stored in the app's private files encrypted with Android Keystore instead of WebView localStorage. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content to the configured API service.
 
 History import and export in Settings use ZIP archives. After confirmation and successful validation, importing replaces all local conversations and attachments. Exports include conversations and locally available original images, but exclude API keys, settings, and original non-image attachments. See the [history import/export documentation (Chinese)](src/services/chat/history/README.md) for the archive format and preservation details.
 
@@ -54,7 +54,7 @@ To keep the DeepSeek API key off the phone and browser, deploy the lightweight N
 
 1. Copy `backend/.env.example` to `backend/.env` and set `DEEPSEEK_API_KEY` and a strong random `APP_PASSWORD`. Never commit `.env`.
 2. Run `pnpm backend:start` on a server and expose it over HTTPS. `GET /health` is available for health checks. Deployment platforms can set the same environment variables directly.
-3. In Settings → Data, enter the gateway root URL (for example, `https://chat-api.example.com`), save it, and enter `APP_PASSWORD`. The gateway password stays in app memory only; the DeepSeek API key is read only by the backend. Changing the URL clears any previously saved API key.
+3. In Settings → Data, enter the gateway root URL (for example, `https://chat-api.example.com`), save it, and enter `APP_PASSWORD`. The gateway password is stored in the app's local configuration; the DeepSeek API key is read only by the backend. Changing the URL clears any previously saved API key.
 4. Set `APP_ORIGINS` to a comma-separated list of web origins when needed. `https://localhost` for the Android WebView is allowed by default. The gateway only forwards the API routes used by the app and does not retain chat history; conversations remain in the phone browser's IndexedDB.
 
 Run `pnpm backend:test` to test gateway authentication and proxying.
@@ -73,7 +73,9 @@ pnpm android:build
 
 The local build command above is for Windows. On macOS/Linux, sync the project and run `cd android && ./gradlew assembleDebug`.
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Chat history stays in the app WebView's local IndexedDB and is removed when the app is uninstalled.
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Chat history stays in the app WebView's local IndexedDB; on Android, API profiles are copied to the app-private `deepseek-chat/api后端/` directory and the latest chat archive is saved to `deepseek-chat/chat_demo/` after a period of inactivity or a manual export. Uninstalling the app deletes local records.
+
+The app periodically checks this repository's GitHub Releases and offers the APK download from a China mirror or GitHub. Android still requires the user to confirm installation. Pushing a `v*` tag matching `package.json` builds a signed release APK and uploads it to the Release; the workflow can also be run manually for an existing tag. Create and securely retain a signing keystore, then configure the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. After configuration, both Debug and Release APKs use the same key. Keep it unchanged for upgrade compatibility. Existing Debug APKs signed with temporary runner keys require a one-time chat export, uninstall, and Release APK install.
 
 ## Development
 

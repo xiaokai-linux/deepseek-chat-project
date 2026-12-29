@@ -38,9 +38,9 @@ pnpm build
 
 ## 数据
 
-API Key 和设置保存在浏览器 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会提交给配置的 API 服务。
+API Key 和设置保存在本机；Android 版 API 配置使用 Android Keystore 加密后保存在应用私有文件中，不在 WebView localStorage 中留存明文。会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会提交给配置的 API 服务。
 
-设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部本地会话和附件；导出包含会话与本地可用的图片原件，不包含 API Key、设置或非图片附件原件。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
+设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部本地会话和附件；导出包含会话与本地可用的图片原件，不包含 API Key、设置或非图片附件原件。Android 会把由 Android Keystore 加密的 API 配置副本保存在应用私有目录 `deepseek-chat/api后端/`，并把自动/手动生成的最新对话归档保存在 `deepseek-chat/chat_demo/`；聊天运行数据仍由 WebView IndexedDB 自动保存。此目录属于应用私有空间，卸载应用后会删除。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
 
 ## 与官方 App 的区别
 
@@ -54,14 +54,16 @@ API Key 和设置保存在浏览器 localStorage，会话及附件原件保存�
 
 1. 将 `backend/.env.example` 复制为 `backend/.env`，设置 `DEEPSEEK_API_KEY` 和高强度随机 `APP_PASSWORD`。不要提交 `.env`。
 2. 在服务器运行 `pnpm backend:start`，并通过 HTTPS 将网关公开；`GET /health` 可用于健康检查。部署平台也可以直接设置同名环境变量。
-3. 在应用「设置 → 数据管理」填写网关根地址（例如 `https://chat-api.example.com`），保存后输入 `APP_PASSWORD`。网关密码只保存在当前应用内存中；DeepSeek API Key 只由后端读取。更换地址会清除已保存的 API Key。
+3. 在应用「设置 → 数据管理」填写网关根地址（例如 `https://chat-api.example.com`），保存后输入 `APP_PASSWORD`。网关密码保存在应用本地配置中；Android 会额外在 Keystore 加密后备份。DeepSeek API Key 只由后端读取。更换地址会清除已保存的 API Key。
 4. `APP_ORIGINS` 可配置逗号分隔的网页来源；Android WebView 的 `https://localhost` 已默认允许。网关仅转发应用使用的 API 路径，不保存聊天记录；会话仍保存在手机浏览器的 IndexedDB 中。
 
 运行 `pnpm backend:test` 可执行网关鉴权和转发测试。
 
 ## Android APK
 
-推送代码后，GitHub Actions 会自动构建 Android Debug APK。打开仓库的 Actions → Build Android APK，下载 `deepseek-chat-android` 工件中的 `app-debug.apk`，安装到 Android 手机上即可。此 APK 用于个人安装和测试，不是 Play Store 发布版。
+推送代码后，GitHub Actions 会自动构建 Android Debug APK。打开仓库的 Actions → Build Android APK，下载 `deepseek-chat-android` 工件中的 `app-debug.apk`，安装到 Android 手机上即可。此 APK 用于个人安装和测试，不是 Play Store 发布版。应用会定期检查本仓库的 GitHub Release；发现新 APK 后提示通过国内镜像或 GitHub 官方地址下载。Android 仍要求用户确认安装。
+
+创建与 `package.json` 版本一致的 `v*` 标签会触发签名 Release APK 构建并上传到 GitHub Release，也可在 Actions 中手动运行 Publish Android APK 并选择现有标签。首次使用前，仓库管理员需创建并安全保管签名 keystore，配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四个 Actions secrets；配置后 Debug 与 Release 包会使用同一密钥。必须长期使用同一签名密钥，否则 Android 不允许覆盖安装升级。此前安装的临时签名 Debug APK 需在首次切换时先导出对话、卸载旧版并安装 Release APK。
 
 本机开发需安装 Java 21、Android SDK 和 Node.js 22+：
 
