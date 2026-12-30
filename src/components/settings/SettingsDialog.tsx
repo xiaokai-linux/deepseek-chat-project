@@ -7,6 +7,7 @@ import {
   IconFollowsystemOutline16,
   IconLightOutline16,
   IconLoadingOutline16,
+  IconRefreshOutline16,
   IconSettingsOutline16,
   IconUploadOutline14,
   IconBrowseOutline16,
@@ -35,6 +36,12 @@ import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiProfilesSection } from './ApiProfilesSection.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
+import { UpdateDialog } from '../updates/UpdateNotice.js'
+import {
+  checkForAppUpdate,
+  supportsAppUpdate,
+  type AppUpdate,
+} from '../../services/updateCheck.js'
 import styles from './Settings.module.css'
 
 /**
@@ -59,6 +66,7 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     icon: <IconBrowseOutline16 />,
   },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
+  { value: 'about', label: 'settingDialogAsideAboutOptionLabel', icon: <IconRefreshOutline16 /> },
 ]
 
 const SettingsContent = ({
@@ -111,8 +119,9 @@ const SettingsContent = ({
             </>
           ) : section === 'api' ? (
             <ApiProfilesSection />
-          ) : (
+          ) : section === 'data' ? (
             <>
+              <div className={styles.notice}>{t('localChatMemoryNotice')}</div>
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <SettingCell
@@ -131,6 +140,8 @@ const SettingsContent = ({
                 }
               />
             </>
+          ) : (
+            <VersionSetting />
           )}
         </div>
       </Modal>
@@ -403,6 +414,61 @@ const ThemeSetting = () => {
 
 /** `reason` 为失败原因的文案 key，展示时按当前语言翻译后填入 `message` 参数。 */
 type Status = (TranslationMessage & { error?: boolean; reason?: TranslationKey }) | null
+
+/** 当前版本与手动检查更新；更新下载弹窗与自动提示共用。 */
+const VersionSetting = () => {
+  const t = useTranslate()
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState<Status>(null)
+  const [update, setUpdate] = useState<AppUpdate | null>(null)
+  const supported = supportsAppUpdate()
+
+  const check = async () => {
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    setStatus(null)
+    try {
+      const available = await checkForAppUpdate({ force: true })
+      if (available) {
+        setUpdate(available)
+      } else {
+        setStatus({ key: 'updateUpToDate' })
+      }
+    } catch (error) {
+      setStatus({
+        key: 'updateCheckFailed',
+        params: { message: error instanceof Error ? error.message : String(error) },
+        error: true,
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <SettingCell
+        label={t('appVersionLabel')}
+        description={t('appVersionDescription', { version: __APP_VERSION__ })}
+        status={supported ? status : { key: 'updateUnsupported' }}
+        action={
+          <Button
+            variant="outlined"
+            size="m"
+            className={styles.cellButton}
+            disabled={busy || !supported}
+            onClick={() => void check()}
+          >
+            {busy ? t('checkingUpdate') : t('checkUpdate')}
+          </Button>
+        }
+      />
+      {update ? <UpdateDialog update={update} onClose={() => setUpdate(null)} /> : null}
+    </>
+  )
+}
 
 /** 导出失败附带原因：预期的错误用对应文案作原因，其他错误用错误信息。 */
 const errorStatus = (key: TranslationKey, error: unknown): Status => ({

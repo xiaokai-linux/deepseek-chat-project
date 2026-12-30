@@ -245,7 +245,11 @@ const SearchRow = ({
     )
   } else {
     const text = t(
-      isDeepSearchKind(step.kind)
+      isImageSearchKind(step.kind)
+        ? count === 1
+          ? 'imageSearchResult'
+          : 'imageSearchResults'
+        : isDeepSearchKind(step.kind)
         ? count === 1
           ? 'toolSearch1Result'
           : 'toolSearchResults'

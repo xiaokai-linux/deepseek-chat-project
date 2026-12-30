@@ -97,7 +97,11 @@ export const UserMessage = memo(function UserMessage({
               }
               if (event.key === 'Escape') {
                 setEditing(false)
-              } else if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !isMobile) {
+              } else if (
+                event.key === 'Enter' &&
+                (event.ctrlKey || event.metaKey) &&
+                !isMobile
+              ) {
                 event.preventDefault()
                 sendEdit()
               }

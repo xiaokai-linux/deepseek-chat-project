@@ -56,6 +56,9 @@ export const AssistantMessage = memo(function AssistantMessage({
   const copyText = responseText || notice?.text
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const summaryEntry = `${message.id}-summary`
+  const imageResultCount = view.searchResults.filter((source) => source.imageUrl).length
+  const imageOnlyResults =
+    imageResultCount > 0 && imageResultCount === view.searchResults.length
   return (
     <div className={styles.message}>
       {refused ? null : (
@@ -132,7 +135,13 @@ export const AssistantMessage = memo(function AssistantMessage({
           <SiteThumbnails sources={view.searchResults} />
           <span>
             {t(
-              view.searchResults.length === 1 ? 'messageSearchSummary' : 'messageSearchSummaries',
+              imageOnlyResults
+                ? imageResultCount === 1
+                  ? 'messageImageSummary'
+                  : 'messageImageSummaries'
+                : view.searchResults.length === 1
+                  ? 'messageSearchSummary'
+                  : 'messageSearchSummaries',
               { count: view.searchResults.length }
             )}
           </span>

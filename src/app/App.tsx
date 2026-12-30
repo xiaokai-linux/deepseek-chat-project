@@ -26,7 +26,6 @@ import { CollapsedSider } from '../components/sider/CollapsedSider.js'
 import { closeMobileSider } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import { UpdateNotice } from '../components/updates/UpdateNotice.js'
-import { isAndroidApp, reportDeviceStorageError } from '../services/localDeviceStorage.js'
 import { FirstRunSetup } from '../components/setup/FirstRunSetup.js'
 import styles from './App.module.css'
 
@@ -63,49 +62,6 @@ const ChatApp = () => {
   // 文件数、存储空间达到上限时，附件上只显示「上传失败」，原因用 toast 说明
   useEffect(() => onUploadNotice(showToast), [])
   useEffect(bindChatPersistence, [])
-
-  useEffect(() => {
-    if (!isAndroidApp()) {
-      return
-    }
-    let timer = 0
-    let saving = false
-    let dirty = false
-    const save = () => {
-      if (saving) {
-        return
-      }
-      saving = true
-      dirty = false
-      void import('../services/chat/backup.js')
-        .then(({ exportHistory }) => exportHistory())
-        .catch((error: unknown) => {
-          reportDeviceStorageError('save automatic chat archive', error)
-          showToast({ key: 'deviceChatBackupFailed' })
-        })
-        .finally(() => {
-          saving = false
-          if (dirty) {
-            timer = window.setTimeout(save, 30_000)
-          }
-        })
-    }
-    const unsubscribe = useChatStore.subscribe((state, previous) => {
-      if (
-        state.ready &&
-        !state.importingHistory &&
-        (state.sessions !== previous.sessions || state.sessionCache !== previous.sessionCache)
-      ) {
-        dirty = true
-        window.clearTimeout(timer)
-        timer = window.setTimeout(save, 30_000)
-      }
-    })
-    return () => {
-      window.clearTimeout(timer)
-      unsubscribe()
-    }
-  }, [])
 
   // 搜索结果面板只属于当前会话
   useEffect(closeSearchPanel, [activeId])

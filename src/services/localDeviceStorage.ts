@@ -3,9 +3,19 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 
 const ROOT = 'deepseek-chat'
 const PROFILES_PATH = `${ROOT}/api后端/profiles.json`
+const BASIC_SETTINGS_PATH = `${ROOT}/basic-settings.json`
 const CHAT_BACKUP_PATH = `${ROOT}/chat_demo/latest-history.zip`
 const PROFILES_KEY = 'chat-demo:api-profiles'
 const LEGACY_PROFILE_KEYS = ['chat-demo:api-key', 'chat-demo:server-url']
+const BASIC_SETTING_KEYS = [
+  'chat-demo:locale',
+  'chat-demo:location',
+  'chat-demo:theme-preference',
+  'chat-demo:tts-voice',
+  'chat-demo:thinking',
+  'chat-demo:search',
+  'chat-demo:sider-collapsed',
+]
 
 type SecureStoragePlugin = {
   encrypt(options: { value: string }): Promise<{ value: string }>
@@ -14,18 +24,25 @@ type SecureStoragePlugin = {
 
 const secureStorage = registerPlugin<SecureStoragePlugin>('SecureStorage')
 let hydratedApiProfiles: string | null = null
+let hydratedBasicSettings: string | null = null
 
 const isMissingFile = (error: unknown) =>
   error instanceof Error && /does not exist|not found/i.test(error.message)
 
 export const isAndroidApp = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
 let profilesWriteQueue: Promise<void> = Promise.resolve()
+let basicSettingsWriteQueue: Promise<void> = Promise.resolve()
 
 export const getHydratedApiProfiles = (): string | null => hydratedApiProfiles
+export const getHydratedBasicSettings = (): string | null => hydratedBasicSettings
 
 export const clearApiProfilesFromLocalStorage = (): void => {
   localStorage.removeItem(PROFILES_KEY)
   LEGACY_PROFILE_KEYS.forEach((key) => localStorage.removeItem(key))
+}
+
+export const clearBasicSettingsFromLocalStorage = (): void => {
+  BASIC_SETTING_KEYS.forEach((key) => localStorage.removeItem(key))
 }
 
 export const reportDeviceStorageError = (action: string, error: unknown): void => {
@@ -53,7 +70,6 @@ export const initializeDeviceStorage = async (): Promise<void> => {
     return
   }
   await ensureDirectory(`${ROOT}/api后端`)
-  await ensureDirectory(`${ROOT}/chat_demo`)
 }
 
 /**
@@ -112,20 +128,100 @@ export const persistApiProfiles = async (serialized: string): Promise<void> => {
   await write
 }
 
-/** Android 端额外保留用户主动导出的最新完整会话归档。 */
-export const persistChatArchive = async (archive: Blob): Promise<void> => {
+/**
+ * 启动时读取 Android 应用私有目录中的加密基础设置（主题、语言、位置、朗读音色与开关）。
+ * 旧版本保存在 localStorage 的设置只在加密文件不存在时迁移一次。
+ */
+export const hydrateBasicSettings = async (): Promise<void> => {
   if (!isAndroidApp()) {
     return
   }
-  const bytes = new Uint8Array(await archive.arrayBuffer())
-  let binary = ''
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
+  let fileSnapshot: string | null = null
+  try {
+    const result = await Filesystem.readFile({
+      path: BASIC_SETTINGS_PATH,
+      directory: Directory.Data,
+      encoding: Encoding.UTF8,
+    })
+    const encrypted =
+      typeof result.data === 'string' ? result.data : await result.data.text()
+    fileSnapshot = (await secureStorage.decrypt({ value: encrypted })).value
+  } catch (error) {
+    if (!isMissingFile(error)) {
+      throw error
+    }
   }
-  await Filesystem.writeFile({
-    path: CHAT_BACKUP_PATH,
-    directory: Directory.Data,
-    data: btoa(binary),
-    recursive: true,
+  if (fileSnapshot !== null) {
+    hydratedBasicSettings = fileSnapshot
+    clearBasicSettingsFromLocalStorage()
+    return
+  }
+  const legacy: Record<string, string> = {}
+  for (const key of BASIC_SETTING_KEYS) {
+    const value = localStorage.getItem(key)
+    if (value !== null) {
+      legacy[key] = value
+    }
+  }
+  if (Object.keys(legacy).length > 0) {
+    const serialized = JSON.stringify(legacy)
+    await persistBasicSettings(serialized)
+    hydratedBasicSettings = serialized
+    clearBasicSettingsFromLocalStorage()
+  }
+}
+
+export const persistBasicSettings = async (serialized: string): Promise<void> => {
+  if (!isAndroidApp()) {
+    return
+  }
+  const write = basicSettingsWriteQueue.then(async () => {
+    const encrypted = await secureStorage.encrypt({ value: serialized })
+    await Filesystem.writeFile({
+      path: BASIC_SETTINGS_PATH,
+      directory: Directory.Data,
+      encoding: Encoding.UTF8,
+      data: encrypted.value,
+      recursive: true,
+    })
   })
+  basicSettingsWriteQueue = write.catch(() => {})
+  await write
+}
+
+const deleteLegacyChatDatabase = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') {
+      resolve()
+      return
+    }
+    let request: IDBOpenDBRequest
+    try {
+      request = indexedDB.deleteDatabase('chat-demo')
+    } catch {
+      resolve()
+      return
+    }
+    // 旧页面占用连接时会触发 blocked；不阻塞启动，下次打开再尝试删除。
+    request.onsuccess = () => resolve()
+    request.onerror = () => resolve()
+    request.onblocked = () => resolve()
+  })
+
+/**
+ * 对话改为只在内存中保存后，启动时清理旧版本留下的 IndexedDB 对话库与自动备份文件。
+ * 只删除对话数据，不影响 API 配置和基础设置。
+ */
+export const clearLegacyChatData = async (): Promise<void> => {
+  await deleteLegacyChatDatabase()
+  if (!isAndroidApp()) {
+    return
+  }
+  try {
+    await Filesystem.deleteFile({ path: CHAT_BACKUP_PATH, directory: Directory.Data })
+  } catch (error) {
+    if (!isMissingFile(error)) {
+      reportDeviceStorageError('delete legacy chat archive', error)
+    }
+  }
 }

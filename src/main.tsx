@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import {
+  clearLegacyChatData,
+  hydrateBasicSettings,
   hydrateApiProfiles,
   initializeDeviceStorage,
   reportDeviceStorageError,
@@ -12,6 +14,8 @@ const start = async () => {
   try {
     await initializeDeviceStorage()
     await hydrateApiProfiles()
+    await hydrateBasicSettings()
+    await clearLegacyChatData()
   } catch (error) {
     storageError = error
     reportDeviceStorageError('initialize Android local files', error)

@@ -130,7 +130,7 @@ export const en = {
   historyImportConfirmDescription:
     'The uploaded chat history will replace all your current chats. Import anyway?',
   historyImportDescription:
-    'Importing chat history replaces all local chats and attachments. Supports ZIP files exported from DeepSeek.',
+    'Importing chat history replaces the current chats and attachments. Supports ZIP files exported from DeepSeek.',
   historyImportedOne: 'Imported 1 chat',
   historyImported: 'Imported {count} chats',
   historyImportFailed:
@@ -138,12 +138,12 @@ export const en = {
   historyExportFailed: 'Export failed: {message}',
   exportAllLabel: 'Export all chats',
   historyExportDescription:
-    'Includes all chat history and locally stored images. Other attachments retain file details only. Your API Key is not included.',
+    'Includes all chats from this run and their image originals. Other attachments retain file details only. Your API Key is not included.',
   exportAllDownload: 'Download',
   deleteAllSessions: 'Delete all chats',
   deleteAllSessionsModalTitle: 'Once deleted, all chats will be cleared and cannot be recovered.',
   deleteAllSessionsModalDescription:
-    'Locally saved attachments and unsent drafts will also be deleted.',
+    'Attachments in the current chats and unsent drafts will also be cleared.',
   historyDeleting: 'Deleting...',
   historyDeleted: 'Successfully deleted.',
   historyDeleteFailed: 'Failed to delete chats. Please try again.',
@@ -281,4 +281,23 @@ export const en = {
   // ---------- Thinking section collapse (appended block, do not edit existing lines) ----------
   replyThinkingExpand: 'Expand thinking',
   replyThinkingCollapse: 'Collapse thinking',
+
+  // ---------- Image search results (appended block, do not edit existing lines) ----------
+  imageSearchResult: 'Found 1 image',
+  imageSearchResults: 'Found {count} images',
+  messageImageSummary: '1 image',
+  messageImageSummaries: '{count} images',
+
+  // ---------- Version and updates (appended block, do not edit existing lines) ----------
+  settingDialogAsideAboutOptionLabel: 'Version & updates',
+  appVersionLabel: 'App version',
+  appVersionDescription:
+    'App version v{version}. Check GitHub Releases for the latest installation package.',
+  checkUpdate: 'Check for updates',
+  checkingUpdate: 'Checking...',
+  updateUpToDate: 'You are using the latest version',
+  updateCheckFailed: 'Update check failed: {message}',
+  updateUnsupported: 'Update checks are available only in the Android app',
+  localChatMemoryNotice:
+    'Chats and attachments are kept only for this run and are cleared when the app closes or refreshes. API profiles and basic settings are still saved.',
 } satisfies Record<keyof typeof zh, string>

@@ -10,7 +10,6 @@ import { Modal } from '../base/Modal.js'
 import styles from './UpdateNotice.module.css'
 
 export const UpdateNotice = () => {
-  const t = useTranslate()
   const [update, setUpdate] = useState<AppUpdate | null>(null)
 
   useEffect(() => {
@@ -49,18 +48,31 @@ export const UpdateNotice = () => {
     setUpdate(null)
   }
 
+  return update ? (
+    <UpdateDialog update={update} onClose={dismiss} />
+  ) : null
+}
+
+/** 版本更新详情与下载入口：手动检查更新和自动提示共用。 */
+export const UpdateDialog = ({
+  update,
+  onClose,
+}: {
+  update: AppUpdate
+  onClose: () => void
+}) => {
+  const t = useTranslate()
   const openDownload = (url: string) => {
     window.open(url, '_system')
   }
-
-  return update ? (
+  return (
     <Modal
       title={t('updateAvailableTitle')}
       closable
-      onClose={dismiss}
+      onClose={onClose}
       footer={
         <div className={styles.actions}>
-          <Button variant="outlined" size="m" onClick={dismiss}>
+          <Button variant="outlined" size="m" onClick={onClose}>
             {t('updateLater')}
           </Button>
           <Button variant="outlined" size="m" onClick={() => openDownload(update.releaseUrl)}>
@@ -83,5 +95,5 @@ export const UpdateNotice = () => {
         {update.notes ? <pre>{update.notes}</pre> : null}
       </div>
     </Modal>
-  ) : null
+  )
 }

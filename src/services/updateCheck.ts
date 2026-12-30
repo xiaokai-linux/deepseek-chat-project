@@ -20,6 +20,10 @@ export type AppUpdate = {
   requiresReinstall: boolean
 }
 
+/** 仅 Android 原生应用支持应用内检查并下载更新。 */
+export const supportsAppUpdate = (): boolean =>
+  Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+
 const parseVersion = (value: string): number[] | null => {
   const match = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(value.trim())
   return match ? match.slice(1, 4).map(Number) : null
@@ -39,12 +43,18 @@ const isNewerVersion = (candidate: string, current: string): boolean => {
   return false
 }
 
-export const checkForAppUpdate = async (): Promise<AppUpdate | null> => {
-  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') {
+export const checkForAppUpdate = async (
+  options: { force?: boolean } = {}
+): Promise<AppUpdate | null> => {
+  if (!supportsAppUpdate()) {
     return null
   }
   const lastCheck = Number(localStorage.getItem(LAST_CHECK_KEY) ?? 0)
-  if (Number.isFinite(lastCheck) && Date.now() - lastCheck < CHECK_INTERVAL_MS) {
+  if (
+    !options.force &&
+    Number.isFinite(lastCheck) &&
+    Date.now() - lastCheck < CHECK_INTERVAL_MS
+  ) {
     return null
   }
 

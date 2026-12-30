@@ -303,17 +303,6 @@ export const initChat = (): Promise<void> => {
   }
   const epoch = historyEpoch
   set({ initError: false })
-  if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
-    void navigator.storage.persist().then(
-      (granted) => {
-        if (!granted) {
-          // eslint-disable-next-line no-console
-          console.warn('[storage] browser did not grant persistent storage')
-        }
-      },
-      (error: unknown) => db.reportStorageError('request persistent storage')(error)
-    )
-  }
   initTask = (async () => {
     try {
       const summaries = await db.loadSessionSummaries()

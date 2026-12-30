@@ -123,7 +123,7 @@ export const zh = {
   historyImportConfirm: '确认导入',
   historyImportConfirmTitle: '确认导入历史对话？',
   historyImportConfirmDescription: '上传的历史对话会覆盖当前所有对话记录，是否确认导入？',
-  historyImportDescription: '导入历史对话会覆盖全部本地对话和附件，支持 DeepSeek 导出的 ZIP 文件。',
+  historyImportDescription: '导入历史对话会覆盖当前对话和附件，支持 DeepSeek 导出的 ZIP 文件。',
   historyImportedOne: '已导入 1 个对话',
   historyImported: '已导入 {count} 个对话',
   historyImportFailed:
@@ -131,11 +131,11 @@ export const zh = {
   historyExportFailed: '导出失败：{message}',
   exportAllLabel: '导出所有历史对话',
   historyExportDescription:
-    '包含所有历史对话及本地图片原件；其他附件仅保留文件信息，不包含 API Key。',
+    '包含本次运行期间的全部对话及图片原件；其他附件仅保留文件信息，不包含 API Key。',
   exportAllDownload: '下载',
   deleteAllSessions: '删除所有对话',
   deleteAllSessionsModalTitle: '删除后，所有对话都将被清空且无法找回',
-  deleteAllSessionsModalDescription: '本地保存的附件及未发送的草稿也将被删除。',
+  deleteAllSessionsModalDescription: '当前对话中的附件及未发送的草稿也将被清理。',
   historyDeleting: '删除中...',
   historyDeleted: '删除成功',
   historyDeleteFailed: '删除失败，请重试',
@@ -267,4 +267,22 @@ export const zh = {
   // ---------- 深度思考折叠（追加区块，勿改既有行） ----------
   replyThinkingExpand: '展开思考过程',
   replyThinkingCollapse: '收起思考过程',
+
+  // ---------- 图搜结果（追加区块，勿改既有行） ----------
+  imageSearchResult: '找到 1 张图片',
+  imageSearchResults: '找到 {count} 张图片',
+  messageImageSummary: '1 张图片',
+  messageImageSummaries: '{count} 张图片',
+
+  // ---------- 版本与更新（追加区块，勿改既有行） ----------
+  settingDialogAsideAboutOptionLabel: '版本与更新',
+  appVersionLabel: '当前版本',
+  appVersionDescription: '应用版本 v{version}。可从 GitHub Releases 检查并下载最新安装包。',
+  checkUpdate: '检查更新',
+  checkingUpdate: '正在检查...',
+  updateUpToDate: '已是最新版本',
+  updateCheckFailed: '检查更新失败：{message}',
+  updateUnsupported: '仅 Android 应用内支持检查更新',
+  localChatMemoryNotice:
+    '对话和附件仅在本次运行期间保留，关闭或刷新应用后会清空；API 配置与基础设置仍会保存。',
 } as const

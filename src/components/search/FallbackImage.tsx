@@ -6,6 +6,7 @@ import { CSSProperties, ReactNode, memo, useState } from 'react'
  */
 export const FallbackImage = memo(function FallbackImage({
   src,
+  alt = '',
   fallback,
   className,
   imgClassName,
@@ -14,6 +15,8 @@ export const FallbackImage = memo(function FallbackImage({
   style,
 }: {
   src: string
+  /** 图片替代文本，默认空串（装饰性图片） */
+  alt?: string
   /** 加载失败（或 src 为空）时展示的兜底内容 */
   fallback: ReactNode
   /** 容器类名，尺寸 / 圆角 / 背景由调用方定义 */
@@ -34,7 +37,7 @@ export const FallbackImage = memo(function FallbackImage({
       {loadResult !== 'error' ? (
         <img
           src={src}
-          alt=""
+          alt={alt}
           onLoad={() => setLoadResult('loaded')}
           onError={() => setLoadResult('error')}
           style={{ display: loadResult === 'loaded' ? 'block' : 'none' }}

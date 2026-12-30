@@ -17,6 +17,12 @@ import {
 import { clearModelCache } from './api/bridge.js'
 import { DEFAULT_MODEL } from './api/types.js'
 import { normalizeLocation, type UserLocation } from './location.js'
+import {
+  getHydratedBasicSettings,
+  isAndroidApp,
+  persistBasicSettings,
+  reportDeviceStorageError,
+} from './localDeviceStorage.js'
 
 export type Locale = 'zh-CN' | 'en-US'
 
@@ -49,7 +55,30 @@ const KEYS = {
   siderCollapsed: 'chat-demo:sider-collapsed',
 } as const
 
+const parseHydratedBasicSettings = (): Record<string, string> | null => {
+  const raw = getHydratedBasicSettings()
+  if (!raw) {
+    return null
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return null
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+    )
+  } catch {
+    return null
+  }
+}
+
+let basicSettingsSnapshot = parseHydratedBasicSettings()
+
 const read = (key: string) => {
+  if (isAndroidApp() && basicSettingsSnapshot !== null) {
+    return basicSettingsSnapshot[key] ?? null
+  }
   try {
     return localStorage.getItem(key)
   } catch {
@@ -58,6 +87,19 @@ const read = (key: string) => {
 }
 
 const write = (key: string, value: string | null) => {
+  if (isAndroidApp()) {
+    const next =
+      value === null
+        ? Object.fromEntries(
+            Object.entries(basicSettingsSnapshot ?? {}).filter(([name]) => name !== key)
+          )
+        : { ...(basicSettingsSnapshot ?? {}), [key]: value }
+    basicSettingsSnapshot = next
+    void persistBasicSettings(JSON.stringify(next)).catch((error: unknown) => {
+      reportDeviceStorageError('save basic settings to device files', error)
+    })
+    return
+  }
   try {
     if (value === null) {
       localStorage.removeItem(key)

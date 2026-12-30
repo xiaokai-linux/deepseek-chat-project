@@ -1,6 +1,8 @@
 import clsx from 'clsx'
 import type { Source } from '../../services/chat/view.js'
 import { formatDate } from '../../utils/format.js'
+import { IconPhotoErrorFill20 } from '../base/icons.js'
+import { FallbackImage } from './FallbackImage.js'
 import { SiteLogo } from './SiteLogo.js'
 import styles from './SourceCard.module.css'
 
@@ -22,6 +24,19 @@ export const SourceCard = ({ source, className }: { source: Source; className?: 
           {source.siteName && date ? <span className={styles.divider} /> : null}
           {date ? <span className={styles.date}>{date}</span> : null}
         </div>
+        {source.imageUrl ? (
+          <FallbackImage
+            key={source.imageUrl}
+            src={source.imageUrl}
+            alt={source.title}
+            fallback={<IconPhotoErrorFill20 />}
+            className={styles.image}
+            imgClassName={styles.imageImg}
+            skeletonClassName={styles.imageSkeleton}
+            fallbackClassName={styles.imageFallback}
+            style={undefined}
+          />
+        ) : null}
         <div className={styles.title}>{source.title}</div>
         {source.snippet ? <div className={styles.snippet}>{source.snippet}</div> : null}
       </div>

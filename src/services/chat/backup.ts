@@ -1,5 +1,4 @@
 import { formatDate } from '../../utils/format.js'
-import { persistChatArchive } from '../localDeviceStorage.js'
 import * as db from './db.js'
 import type { ImportProgressCallback } from './history/importArchive.js'
 import { replaceHistory, useChatStore } from './store.js'
@@ -38,7 +37,6 @@ export const exportHistory = (): Promise<{ name: string; blob: Blob }> =>
     const { exportArchive } = await import('./history/exportArchive.js')
     const now = new Date()
     const blob = await exportArchive(readSessions())
-    await persistChatArchive(blob)
     return { name: backupFileName(now), blob }
   })
 
