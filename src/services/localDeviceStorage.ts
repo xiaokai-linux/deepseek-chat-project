@@ -189,7 +189,8 @@ export const persistBasicSettings = async (serialized: string): Promise<void> =>
   await write
 }
 
-const deleteLegacyChatDatabase = (): Promise<void> =>
+/** 旧版 IndexedDB 对话库；仅在成功迁移到公开目录或浏览器正常使用后按需清理。 */
+export const deleteLegacyChatDatabase = (): Promise<void> =>
   new Promise((resolve) => {
     if (typeof indexedDB === 'undefined') {
       resolve()
@@ -208,12 +209,8 @@ const deleteLegacyChatDatabase = (): Promise<void> =>
     request.onblocked = () => resolve()
   })
 
-/**
- * 对话改为只在内存中保存后，启动时清理旧版本留下的 IndexedDB 对话库与自动备份文件。
- * 只删除对话数据，不影响 API 配置和基础设置。
- */
-export const clearLegacyChatData = async (): Promise<void> => {
-  await deleteLegacyChatDatabase()
+/** 删除旧版自动生成的对话备份文件；迁移成功后调用。 */
+export const deleteLegacyChatBackup = async (): Promise<void> => {
   if (!isAndroidApp()) {
     return
   }

@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useRef, useState, type ReactNode } from 'react'
 import {
   IconDarkOutline16,
+  IconChartOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
   IconFollowsystemOutline16,
@@ -35,17 +36,14 @@ import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiProfilesSection } from './ApiProfilesSection.js'
+import { TokenUsageSection } from './TokenUsageSection.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import { UpdateDialog } from '../updates/UpdateNotice.js'
-import {
-  checkForAppUpdate,
-  supportsAppUpdate,
-  type AppUpdate,
-} from '../../services/updateCheck.js'
+import { checkForAppUpdate, supportsAppUpdate, type AppUpdate } from '../../services/updateCheck.js'
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）、「API 配置与模型」与「数据管理」（导入、导出、删除）。
+ * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）、「API 配置与模型」、「Token 用量」、「数据管理」（导入、导出、删除）与「版本与更新」。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -65,6 +63,7 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     label: 'settingDialogAsideApiOptionLabel',
     icon: <IconBrowseOutline16 />,
   },
+  { value: 'usage', label: 'settingDialogAsideUsageOptionLabel', icon: <IconChartOutline16 /> },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
   { value: 'about', label: 'settingDialogAsideAboutOptionLabel', icon: <IconRefreshOutline16 /> },
 ]
@@ -119,9 +118,11 @@ const SettingsContent = ({
             </>
           ) : section === 'api' ? (
             <ApiProfilesSection />
+          ) : section === 'usage' ? (
+            <TokenUsageSection />
           ) : section === 'data' ? (
             <>
-              <div className={styles.notice}>{t('localChatMemoryNotice')}</div>
+              <div className={styles.notice}>{t('localChatStorageNotice')}</div>
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <SettingCell

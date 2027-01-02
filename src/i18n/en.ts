@@ -130,7 +130,7 @@ export const en = {
   historyImportConfirmDescription:
     'The uploaded chat history will replace all your current chats. Import anyway?',
   historyImportDescription:
-    'Importing chat history replaces the current chats and attachments. Supports ZIP files exported from DeepSeek.',
+    'Importing chat history replaces all saved chats and attachments. Supports ZIP files exported from DeepSeek.',
   historyImportedOne: 'Imported 1 chat',
   historyImported: 'Imported {count} chats',
   historyImportFailed:
@@ -138,12 +138,12 @@ export const en = {
   historyExportFailed: 'Export failed: {message}',
   exportAllLabel: 'Export all chats',
   historyExportDescription:
-    'Includes all chats from this run and their image originals. Other attachments retain file details only. Your API Key is not included.',
+    'Includes all chats and their image originals. Other attachments retain file details only. Your API Key is not included.',
   exportAllDownload: 'Download',
   deleteAllSessions: 'Delete all chats',
   deleteAllSessionsModalTitle: 'Once deleted, all chats will be cleared and cannot be recovered.',
   deleteAllSessionsModalDescription:
-    'Attachments in the current chats and unsent drafts will also be cleared.',
+    'Chat files, attachments, and unsent drafts on this device will also be deleted. Token usage statistics are kept.',
   historyDeleting: 'Deleting...',
   historyDeleted: 'Successfully deleted.',
   historyDeleteFailed: 'Failed to delete chats. Please try again.',
@@ -298,6 +298,37 @@ export const en = {
   updateUpToDate: 'You are using the latest version',
   updateCheckFailed: 'Update check failed: {message}',
   updateUnsupported: 'Update checks are available only in the Android app',
-  localChatMemoryNotice:
-    'Chats and attachments are kept only for this run and are cleared when the app closes or refreshes. API profiles and basic settings are still saved.',
+  localChatStorageNotice:
+    'Chats and attachments are saved automatically on this device. On Android they are stored in Download/deepseek_chat/demo_dialog and can be viewed or deleted in the file manager; on the web they are stored in browser storage. Token usage is saved separately and is not deleted with chats. API profiles and basic settings remain encrypted separately.',
+  chatStorageFallbackNotice:
+    'Could not write to Download/deepseek_chat/demo_dialog. Chats are now saved in browser storage instead; check storage permission.',
+
+  // ---------- Token usage (appended block, do not edit existing lines) ----------
+  settingDialogAsideUsageOptionLabel: 'Token usage',
+  usageDescription:
+    'Usage returned by the API is grouped by local date. The all-time total starts with this version. On Android it is saved in Download/deepseek_chat/demo_dialog/usage.json; on the web it is stored in browser storage. Deleting chats keeps this data.',
+  usageHistoryTotal: 'All-time usage',
+  usageRequests: '{count} requests',
+  usageMissingUsage: '{count} more requests returned no usage and are not counted in tokens',
+  usageToday: 'Today',
+  usageLast7Days: 'Last 7 days',
+  usageLast30Days: 'Last 30 days',
+  usageThisMonth: 'This month',
+  usageCustom: 'Custom',
+  usagePeriodLabel: 'Usage range',
+  usageCustomStart: 'Start',
+  usageCustomEnd: 'End',
+  usageTotalTokens: 'Total tokens',
+  usageInputTokens: 'Input',
+  usageCacheWriteTokens: 'Cache write',
+  usageCacheReadTokens: 'Cache read',
+  usageOutputTokens: 'Output',
+  usageDailyBreakdown: 'Daily breakdown',
+  usageDate: 'Date',
+  usageRequestCount: 'Requests',
+  usageEmpty: 'No usage in the selected period',
+  usageLoading: 'Loading usage...',
+  usageLoadFailed: 'Failed to load usage: {message}',
+  usageRetry: 'Retry',
+  usageInvalidRange: 'The start date cannot be later than the end date',
 } satisfies Record<keyof typeof zh, string>

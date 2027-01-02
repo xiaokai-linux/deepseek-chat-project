@@ -34,19 +34,22 @@ pnpm build
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
 - Android 应用内可直接拍照并将照片添加为对话附件；首次拍照时需允许相机权限。
 - Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
+- Token 用量统计：今日、近 7 天、近 30 天、本月、自定义区间，以及历史总用量。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
 
 ## 数据
 
-API Key 和基础设置保存在本机；Android 版 API 配置和基础设置使用 Android Keystore 加密后保存在应用私有文件中，不在 WebView localStorage 中留存明文。会话及附件原件仅在本次运行期间保存在内存中，不会写入 IndexedDB，也不会生成自动备份；关闭或刷新应用后会清空。旧版本遗留的对话数据会在启动时清理。发送对话、上传附件和使用语音功能时，相应内容会提交给配置的 API 服务。
+API Key 和基础设置保存在本机；Android 版 API 配置和基础设置使用 Android Keystore 加密后保存在应用私有文件中，不在 WebView localStorage 中留存明文。会话和附件原件会自动保存：Android 写入公共下载目录 `Download/deepseek_chat/demo_dialog/`，可在系统文件管理器中查看和删除；目录中 `sessions/<id>.json` 对应每个对话，`files/` 保存附件原件，`usage.json` 保存 Token 用量。Web 端使用 IndexedDB 保存对话和附件。Android 8/9 会申请旧版存储权限；Android 10 及以上通过 MediaStore 写入本应用自己的文件。升级后首次启动会尝试把旧版本对话迁移到新目录，成功后再清理旧存储；已被 0.1.7 版本清除的数据无法恢复。在文件管理器中删除某个对话文件后，下次启动该对话会消失；不支持手工编辑这些文件。发送对话、上传附件和使用语音功能时，相应内容会提交给配置的 API 服务。
 
-设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换内存中的全部会话和附件；导出包含会话与当前可用的图片原件，不包含 API Key、设置或非图片附件原件。手动导出由浏览器或系统下载处理，不会自动保存。Android 会把由 Android Keystore 加密的 API 配置副本保存在应用私有目录 `deepseek-chat/api后端/`。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
+Token 用量与对话分开记录：每次 API 请求返回 usage 后按设备本地日期汇总，Android 写入 `Download/deepseek_chat/demo_dialog/usage.json`，Web 保存在浏览器本地存储。历史总用量从当前版本开始累计；删除全部对话不会删除用量统计。未返回 usage 的请求只单独计数，不做估算。
+
+设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部已保存的会话和附件；导出包含会话与当前可用的图片原件，不包含 API Key、设置或非图片附件原件。手动导出由浏览器或系统下载处理，不会自动保存。Android 会把由 Android Keystore 加密的 API 配置副本保存在应用私有目录 `deepseek-chat/api后端/`。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
 
 ## 与官方 App 的区别
 
-[DeepSeek 官方 App 公告](https://www.deepseek.com/en/news/deepseek-app/)介绍了账号登录、跨设备同步对话、深度思考、联网搜索以及上传文件并提取文本等功能。本项目是独立的 API 客户端，移动端参考了公开交互方式，但不提供官方账号登录或云端历史同步；关闭应用后对话不会保留，如需保存请通过设置手动导出。
+[DeepSeek 官方 App 公告](https://www.deepseek.com/en/news/deepseek-app/)介绍了账号登录、跨设备同步对话、深度思考、联网搜索以及上传文件并提取文本等功能。本项目是独立的 API 客户端，移动端参考了公开交互方式，但不提供官方账号登录或云端历史同步；对话保存在本机，除非你主动删除或导出。
 
-设置 → 数据管理 → 删除所有对话，会在确认后清空内存中的全部会话、附件原件和未发送的草稿，停止正在生成的回复并回到新对话。API Key 和其他设置保留，已上传到 API 服务的文件不受影响。
+设置 → 数据管理 → 删除所有对话，会在确认后删除全部已保存的会话、附件原件和未发送的草稿，停止正在生成的回复并回到新对话。API Key 和其他设置保留，Token 用量统计也会保留；已上传到 API 服务的文件不受影响。
 
 ## 私有 API 后端
 
@@ -55,7 +58,7 @@ API Key 和基础设置保存在本机；Android 版 API 配置和基础设置�
 1. 将 `backend/.env.example` 复制为 `backend/.env`，设置 `DEEPSEEK_API_KEY` 和高强度随机 `APP_PASSWORD`。不要提交 `.env`。
 2. 在服务器运行 `pnpm backend:start`，并通过 HTTPS 将网关公开；`GET /health` 可用于健康检查。部署平台也可以直接设置同名环境变量。
 3. 在应用「设置 → 数据管理」填写网关根地址（例如 `https://chat-api.example.com`），保存后输入 `APP_PASSWORD`。网关密码保存在应用本地配置中；Android 会额外在 Keystore 加密后备份。DeepSeek API Key 只由后端读取。更换地址会清除已保存的 API Key。
-4. `APP_ORIGINS` 可配置逗号分隔的网页来源；Android WebView 的 `https://localhost` 已默认允许。网关仅转发应用使用的 API 路径，不保存聊天记录；会话仅保留在手机浏览器的内存中。
+4. `APP_ORIGINS` 可配置逗号分隔的网页来源；Android WebView 的 `https://localhost` 已默认允许。网关仅转发应用使用的 API 路径，不保存聊天记录；会话保留在设备本机。
 
 运行 `pnpm backend:test` 可执行网关鉴权和转发测试。
 
@@ -75,7 +78,7 @@ pnpm android:build
 
 上面的本机构建命令适用于 Windows；macOS/Linux 在同步后运行 `cd android && ./gradlew assembleDebug`。
 
-APK 输出于 `android/app/build/outputs/apk/debug/app-debug.apk`。聊天记录仅保留在内存中，关闭应用后清空；Android 端会把 API 配置副本保存在应用私有目录 `deepseek-chat/api后端/`。卸载应用会清除本机配置。
+APK 输出于 `android/app/build/outputs/apk/debug/app-debug.apk`。Android 端会把对话和附件保存在公共下载目录 `Download/deepseek_chat/demo_dialog/`，Token 用量保存在该目录的 `usage.json`。卸载应用会删除应用私有配置和缓存，但不会删除公共下载目录，如需清理请手动删除。
 
 ## 开发
 

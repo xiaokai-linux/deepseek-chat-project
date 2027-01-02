@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
-import type { CreateMessageRequest } from '../api/types.js'
+import type { CreateMessageRequest, MessageUsage } from '../api/types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import type { RequestConfig } from '../apiProfiles.js'
 import {
@@ -13,6 +13,7 @@ import {
   useUploads,
 } from '../attachments.js'
 import { getRequestConfig, useSettings } from '../settings.js'
+import { recordRequestUsage } from '../usage.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
 import {
@@ -1021,6 +1022,10 @@ const streamReply = async (
       /** 附件补齐前出错属于上传失败，请求还没有发出 */
       let preparing = true
       let receivedContent = false
+      let requestStarted = false
+      let requestId: string | undefined
+      let requestUsage: MessageUsage | undefined
+      let requestStartedAt = 0
       try {
         const prepared = await prepareFiles(sessionId, request, controller.signal, config)
         preparing = false
@@ -1038,6 +1043,7 @@ const streamReply = async (
           initial.thinking ?? false,
           latestReminder
         )
+        requestStartedAt = Date.now()
         const events = streamMessage(
           config,
           {
@@ -1054,6 +1060,14 @@ const streamReply = async (
         const blockIndexes = new Map<number, number>()
         for await (const event of events) {
           receivedContent ||= event.type === 'content_block_start'
+          if (event.type === 'message_start') {
+            requestStarted = true
+            requestId = event.message.id
+            requestUsage = event.message.usage
+          } else if (event.type === 'message_delta' && event.usage) {
+            // message_delta 的用量是本轮请求的累计值，会覆盖 message_start 的初始值。
+            requestUsage = event.usage
+          }
           if (
             event.type === 'message_delta' &&
             (event.delta.stop_reason === 'end_turn' || event.delta.stop_reason === 'max_tokens') &&
@@ -1119,6 +1133,20 @@ const streamReply = async (
           })
         }
         break
+      } finally {
+        if (requestUsage) {
+          recordRequestUsage({
+            requestId: requestId ?? createId(),
+            startedAt: requestStartedAt,
+            usage: requestUsage,
+          })
+        } else if (requestStarted) {
+          recordRequestUsage({
+            requestId: requestId ?? createId(),
+            startedAt: requestStartedAt,
+            startedWithoutUsage: true,
+          })
+        }
       }
     }
   } finally {

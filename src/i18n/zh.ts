@@ -123,19 +123,20 @@ export const zh = {
   historyImportConfirm: '确认导入',
   historyImportConfirmTitle: '确认导入历史对话？',
   historyImportConfirmDescription: '上传的历史对话会覆盖当前所有对话记录，是否确认导入？',
-  historyImportDescription: '导入历史对话会覆盖当前对话和附件，支持 DeepSeek 导出的 ZIP 文件。',
+  historyImportDescription:
+    '导入历史对话会覆盖全部已保存的对话和附件，支持 DeepSeek 导出的 ZIP 文件。',
   historyImportedOne: '已导入 1 个对话',
   historyImported: '已导入 {count} 个对话',
   historyImportFailed:
     '文件导入失败，可能是文件格式错误或使用了旧版的对话导出 ZIP 文件，请前往 DeepSeek 重新导出历史对话文件后再次导入。',
   historyExportFailed: '导出失败：{message}',
   exportAllLabel: '导出所有历史对话',
-  historyExportDescription:
-    '包含本次运行期间的全部对话及图片原件；其他附件仅保留文件信息，不包含 API Key。',
+  historyExportDescription: '包含全部对话及图片原件；其他附件仅保留文件信息，不包含 API Key。',
   exportAllDownload: '下载',
   deleteAllSessions: '删除所有对话',
   deleteAllSessionsModalTitle: '删除后，所有对话都将被清空且无法找回',
-  deleteAllSessionsModalDescription: '当前对话中的附件及未发送的草稿也将被清理。',
+  deleteAllSessionsModalDescription:
+    '保存在本机的对话文件、附件及未发送的草稿也将被删除；Token 用量统计会保留。',
   historyDeleting: '删除中...',
   historyDeleted: '删除成功',
   historyDeleteFailed: '删除失败，请重试',
@@ -283,6 +284,37 @@ export const zh = {
   updateUpToDate: '已是最新版本',
   updateCheckFailed: '检查更新失败：{message}',
   updateUnsupported: '仅 Android 应用内支持检查更新',
-  localChatMemoryNotice:
-    '对话和附件仅在本次运行期间保留，关闭或刷新应用后会清空；API 配置与基础设置仍会保存。',
+  localChatStorageNotice:
+    '对话和附件会自动保存在本机；Android 保存于 Download/deepseek_chat/demo_dialog，可在文件管理器中查看和删除，Web 保存在浏览器本地存储。Token 用量单独保存，不随对话删除。API 配置和基础设置仍单独加密保存。',
+  chatStorageFallbackNotice:
+    '无法写入 Download/deepseek_chat/demo_dialog，对话已改存于应用浏览器存储；请检查存储权限。',
+
+  // ---------- Token 用量（追加区块，勿改既有行） ----------
+  settingDialogAsideUsageOptionLabel: 'Token 用量',
+  usageDescription:
+    '按 API 返回的用量以本机日期汇总，历史总量从本版本开始累计。Android 保存于 Download/deepseek_chat/demo_dialog/usage.json，Web 保存在浏览器本地存储；不随对话删除。',
+  usageHistoryTotal: '历史总用量',
+  usageRequests: '{count} 次请求',
+  usageMissingUsage: '另有 {count} 次请求未返回用量，未计入 Token',
+  usageToday: '今日',
+  usageLast7Days: '近 7 天',
+  usageLast30Days: '近 30 天',
+  usageThisMonth: '本月',
+  usageCustom: '自定义',
+  usagePeriodLabel: '统计范围',
+  usageCustomStart: '开始',
+  usageCustomEnd: '结束',
+  usageTotalTokens: '总 Token',
+  usageInputTokens: '输入',
+  usageCacheWriteTokens: '缓存写入',
+  usageCacheReadTokens: '缓存读取',
+  usageOutputTokens: '输出',
+  usageDailyBreakdown: '按天明细',
+  usageDate: '日期',
+  usageRequestCount: '请求次数',
+  usageEmpty: '所选时间段内暂无用量记录',
+  usageLoading: '正在加载用量...',
+  usageLoadFailed: '用量加载失败：{message}',
+  usageRetry: '重试',
+  usageInvalidRange: '开始日期不能晚于结束日期',
 } as const
